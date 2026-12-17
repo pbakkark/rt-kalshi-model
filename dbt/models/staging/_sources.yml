@@ -1,0 +1,33 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Files loaded as-is by scripts/warehouse.py. Every column is text;
+      _FILE / _FILE_ROW / _LOADED_AT say where and when each row came from.
+      Tables are append-only, so the same row can appear in several loads.
+    database: "{{ env_var('SNOWFLAKE_DATABASE', 'RT_KALSHI') }}"
+    schema: RAW
+    config:
+      loaded_at_field: _loaded_at
+    tables:
+      - name: kalshi_events
+      - name: kalshi_markets
+      - name: kalshi_candles
+      - name: kalshi_trades
+      - name: kalshi_orderbooks
+        config:
+          freshness:
+            warn_after: {count: 2, period: day}
+      - name: kalshi_checkpoints
+      - name: rt_snapshots
+        config:
+          freshness:
+            warn_after: {count: 2, period: day}
+      - name: rt_films
+      - name: mc_snapshots
+      - name: mc_films
+      - name: tmdb_films
+      - name: wayback_rt_history
+      - name: embargoes
+      - name: paper_trades

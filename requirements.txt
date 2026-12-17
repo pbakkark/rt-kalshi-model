@@ -1,0 +1,2 @@
+snowflake-connector-python>=3.12
+certifi

@@ -1,0 +1,21 @@
+name: rt_kalshi
+version: "1.0.0"
+config-version: 2
+profile: rt_kalshi
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# RAW (loaded by scripts/warehouse.py) -> STAGING (views: typed, one row per
+# thing, latest version wins) -> MARTS (tables used for analysis)
+models:
+  rt_kalshi:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table

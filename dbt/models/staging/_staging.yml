@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: stg_kalshi__events
+    columns:
+      - name: event_ticker
+        data_tests: [unique, not_null]
+  - name: stg_kalshi__markets
+    columns:
+      - name: market_ticker
+        data_tests: [unique, not_null]
+      - name: event_ticker
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_kalshi__events')
+                field: event_ticker
+              config: {severity: warn}
+  - name: stg_kalshi__candles
+    columns:
+      - name: candle_id
+        data_tests: [unique]
+  - name: stg_rt__snapshots
+    columns:
+      - name: snapshot_id
+        data_tests: [unique]
+      - name: event_ticker
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_kalshi__events')
+                field: event_ticker
+              config: {severity: warn}
+  - name: stg_rt__films
+    columns:
+      - name: event_ticker
+        data_tests: [unique, not_null]
+  - name: stg_mc__films
+    columns:
+      - name: event_ticker
+        data_tests: [unique, not_null]
+  - name: stg_tmdb__films
+    columns:
+      - name: event_ticker
+        data_tests: [unique, not_null]

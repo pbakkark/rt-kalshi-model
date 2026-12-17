@@ -1,0 +1,429 @@
+# RT × Kalshi model
+
+Predicting the Rotten Tomatoes "All Critics" Tomatometer score that Kalshi
+settles on: a single reading at 10:00 AM ET on the Monday after wide release.
+
+## Folder layout
+
+```
+scripts/          data-collection and modeling scripts
+data/kalshi/      Kalshi markets, outcomes, price history, trades, order books
+data/rt/          Rotten Tomatoes film details and hourly score snapshots
+data/model/       modeling table and model results
+```
+
+## Backlog: data that might give an edge
+
+Pre-release facts (genre, rating, timing, cast) are already in the price
+(Step 5). An edge is more likely from information that reaches the price late,
+or from patterns where the market under-reacts.
+
+| # | Data | Why it could help | Cost / effort | Status |
+|---|---|---|---|---|
+| 1 | Kalshi individual trades and order book | Price moves from 14 to 7 days out tend to continue (under-reaction); trades show large orders and momentum in detail | Free, Kalshi API | **Trades: done, no edge** (Dec 16; `flow_analysis.py`). Following the flow loses money; no momentum. **Order books: collecting hourly** for the review-lag test |
+| 2 | Review embargo and press-screening news | Studios hide weak films from critics; targets the "too optimistic about weak films a week out" lead | Free, trade press and critics' posts | **Historical: done** (Dec 16; `review_timing.py`). Late reviews = market too high a week out, gone by Wed. **Live log started**: `data/embargo/embargoes.csv` |
+| 3 | Polymarket Rotten Tomatoes markets | Same films, same 10 AM ET snapshot; price gaps between venues. Polymarket is "at least X" (60+ = Kalshi above 59); much smaller volume | Free public data; check whether you can trade there from the US | Done: Kalshi was right when they disagreed; no Kalshi edge. Polymarket international closed to US (Step 9) |
+| 4 | Release type and distributor | Biggest Friday misses were small/streaming releases | Free TMDB API key (you get it) | Done: TMDB carries information, but Kalshi already prices it; no edge (Step 10) |
+| 5 | Metacritic | Low early Metascore + healthy Tomatometer = mildly positive reviews that could tip rotten | Public pages, moderate effort | Done: no edge once look-ahead is removed; Thursday lead being collected live (Step 11) |
+| 6 | First social reactions, Letterboxd | Reactions appear days before reviews | Hard: X API paid, Letterboxd has no API | Low priority |
+| – | Snapshots' average rating and Top Critics split | Average near 6/10 = many borderline reviews, score more likely to swing | Already collected | Average rating: tested with final values (Step 11), no signal. Top Critics split: test after a few release weeks |
+
+## Step 1: pull Kalshi data
+
+Open Terminal and run:
+
+```
+cd ~/Documents/rt-kalshi-model
+python3 scripts/kalshi_pull.py
+```
+
+No account, API key or installs needed. It takes a few minutes the first
+time; reruns only re-download films whose markets are still open.
+
+Faster test run with metadata only (no price history):
+
+```
+python3 scripts/kalshi_pull.py --skip-candles
+```
+
+### What you get
+
+| File | One row per | Key columns |
+|---|---|---|
+| `data/kalshi/events.csv` | film | movie, settle_time, final_score, total_volume, status |
+| `data/kalshi/markets.csv` | strike contract | strike, result, last price, volume |
+| `data/kalshi/candles/<film>.csv` | strike × hour | price, bid/ask, volume, open interest |
+| `data/kalshi/raw/` | – | untouched API responses |
+
+`final_score` comes from Kalshi's recorded settlement value, or is inferred
+from which strikes paid out. `score_lower_bound`/`score_upper_bound` show the
+range the strikes pin down; `score_check` flags any disagreement.
+
+`data/kalshi/training_films.csv` is the clean list used for modeling:
+settled films only, with an exact score and price history (no TV, no
+never-traded duplicates, no head-to-head markets). To rebuild it from the
+saved data without downloading anything: `python3 scripts/kalshi_pull.py --offline`
+
+## Step 2: what the market expected, and how accurate it was
+
+```
+python3 scripts/market_analysis.py
+```
+
+Needs pandas and numpy (`pip3 install pandas numpy`). Writes to
+`data/kalshi/analysis/`:
+
+| File | One row per | What it is |
+|---|---|---|
+| `checkpoints.csv` | film × checkpoint | market's implied score, 80% range, error vs settled score |
+| `strike_probs.csv` | film × checkpoint × strike | contract price vs whether it paid out |
+| `curve.csv` | film × 6-hour step | implied score over the final 14 days |
+| `quality.csv` | film | listing date, liquidity, spread, flags (thin, wide spread, ...) |
+| `summary.txt` | – | headline results |
+
+Checkpoints are hours before the Monday 10 AM ET snapshot: T-14d, T-7d,
+Thu, Fri, Sat, Sun, Mon 6am, final hour.
+
+## Step 3: Rotten Tomatoes snapshots
+
+Reads each film's public Rotten Tomatoes page (one request per film per
+snapshot, a few seconds apart) and records the Tomatometer, exact fresh and
+rotten counts, Top Critics, average rating and audience score. The page
+addresses come from Kalshi's own settlement links.
+
+```
+python3 scripts/rt_snapshot.py --now        # test: snapshot every open film once
+caffeinate -i python3 scripts/rt_snapshot.py --loop   # keep collecting (leave window open)
+python3 scripts/rt_snapshot.py --backfill   # one-time: details for every settled film
+```
+
+`--loop` snapshots hourly once a film is within 8 days of settlement and
+every 6 hours before that, and refreshes the Kalshi film list daily.
+`caffeinate -i` keeps the Mac from sleeping while it runs (plug it in).
+Stop with Ctrl+C; re-running picks up where it left off.
+
+| File | One row per | What it is |
+|---|---|---|
+| `data/rt/snapshots.csv` | film × snapshot | score, fresh/rotten counts, Top Critics, audience (appended) |
+| `data/rt/films.csv` | film | release date, MPAA rating, genres, director, producers, cast, review counts |
+| `data/rt/urls.csv` | film | Rotten Tomatoes page used; edit `rt_url` to fix a wrong/missing page |
+
+Note: individual reviews (who, when, which outlet) aren't on the public film
+page, so they aren't collected here; see Step 4.
+
+## Step 4: individual reviews with timestamps (Apify, paid per review) — PARKED
+
+Status (Dec 16, 2026): every low-cost Apify review scraper tried was deprecated
+or removed (Rotten Tomatoes' review feed now needs a page-issued token), so
+nothing has been pulled. The script is kept for if a working scraper appears;
+Step 3's hourly snapshots are the source of score history for now.
+
+Uses an Apify Rotten Tomatoes review scraper (automation-lab's first, then
+shahidirfan's; any marked deprecated are skipped, and `--actor owner~name`
+picks one). The script reads the scraper's own input form, so no settings
+are hard-coded. Each run is capped at `--max-cost` (default $2); Apify's free
+plan includes $5 of usage a month. Needs a free Apify
+account and its API token (Apify Console -> Settings -> API & Integrations).
+The first run asks for the token and saves it to `.apify_token` here.
+
+```
+python3 scripts/rt_reviews.py --test     # 6 films (~$1.50), then checks the timestamps
+python3 scripts/rt_reviews.py --films KXRT-SEN KXRT-DUNE   # specific films
+python3 scripts/rt_reviews.py --check    # re-run the check (e.g. after more snapshots)
+```
+
+The check rebuilds each film's score from reviews timestamped before
+Kalshi's settlement time and compares it with the settled score (and with our
+hourly snapshots), separately for each timestamp Rotten Tomatoes provides.
+
+| File | One row per | What it is |
+|---|---|---|
+| `data/rt/reviews.csv` | review | critic, outlet, Top Critic, fresh/rotten, original score, timestamps |
+| `data/rt/review_check.csv` | film × timestamp type | rebuilt score vs settled / observed score |
+| `data/rt/reviews_raw/` | film | untouched Apify output |
+
+## Step 5: modeling table and first model
+
+```
+python3 scripts/build_features.py   # -> data/model/films.csv (one row per film)
+python3 scripts/first_model.py      # -> data/model/summary.txt and friends
+```
+
+`films.csv` joins the market checkpoints with pre-release facts only (genre,
+MPAA rating, timing and holiday weekends, crowding, sequel flags, director and
+lead-cast track record from earlier films). Today's Rotten Tomatoes numbers
+are deliberately excluded: they come from after settlement.
+
+`first_model.py` predicts each film using only films that settled before it,
+so its results reflect what live trading would have seen.
+
+Findings so far (Dec 16, 2026): pre-release facts don't beat the market;
+the one lead is that a week out the market is too optimistic about films it
+already expects to be weak (implied < 60). Treat that as a hypothesis to
+track on new films, not a proven edge.
+
+## Step 6: Kalshi trades and order books (backlog #1)
+
+```
+python3 scripts/kalshi_trades.py     # every trade, every film (first run 30-60 min; resumable)
+```
+
+Queries Kalshi's live and historical trade endpoints for every strike and
+merges them. Re-runs only fetch new trades (settled films are skipped once
+saved). `data/kalshi/trades_summary.csv` checks the trades against Kalshi's
+reported volume for each film.
+
+Order books have no history on Kalshi, so they are recorded going forward:
+the Step 3 loop (`rt_snapshot.py --loop`) now saves every open film's order
+book each time it takes a Rotten Tomatoes snapshot.
+
+| File | One row per | What it is |
+|---|---|---|
+| `data/kalshi/trades/<film>.csv` | trade | time, strike, contracts, price, taker side, block trade flag |
+| `data/kalshi/trades_summary.csv` | film | trades, contracts, coverage of reported volume |
+| `data/kalshi/orderbooks.csv` | strike × snapshot | best bid/ask, sizes, depth within 5c, top 10 levels |
+
+Analysis: `python3 scripts/flow_analysis.py` -> `data/model/flow_summary.txt`.
+Findings (Dec 16, 2026, 1.85M trades): net buying or selling over the
+previous 24-72h does not predict where the score settles relative to the
+price, and following the flow loses money after fees and the spread. Heavy
+trading in the 1-3 days before Thu-Sat goes with a slightly lower settlement
+than implied, but it does not price strikes better than the market.
+
+## Step 7: review timing and the embargo log (backlog #2)
+
+```
+python3 scripts/review_timing.py    # -> data/model/review_timing.csv + _summary.txt
+```
+
+There's no archive of review embargoes, so the script reads review arrival
+from the market itself: the first hour the market's 80% range for the score
+falls to half its earlier width. Checked against reported embargo times
+(Superman, Thunderbolts, Kraven within an hour; Minecraft, Weapons right day;
+Borderlands a day early because of its social reactions).
+
+Findings (Dec 16, 2026, 215 films):
+
+| Reviews arrived (ET, release-week) | Films | Settled vs price a week out | Weak films (<60) |
+|---|---|---|---|
+| Before the final week (festival etc.) | 45 | +0.2 | – |
+| By Wednesday 10 AM | 68 | -0.4 | -3.1 (n=18) |
+| Wednesday 10 AM to Thursday 4 PM | 82 | -3.4 | -6.3 (n=34) |
+| After Thursday 4 PM | 20 | -3.3 | -5.8 (n=10) |
+
+Wide releases open Friday; Kalshi reads the score the following Monday 10 AM ET.
+Weak + late films (44): 70% settled below the week-out price, but the misses
+range from -36 (Other Mommy) to +18 (Insidious: Out of the Further).
+
+The market corrects before reviews arrive: by Wednesday 10 AM, "no reviews
+yet" no longer predicts a miss. So the edge, if any, is knowing about a late
+embargo by about a week out. That's what the live log is for.
+
+`data/embargo/embargoes.csv`: one row per open film. Embargo dates usually
+surface in trade press / @EmbargoLiftsFor 1-4 weeks ahead; a film with no
+announcement inside two weeks is itself a warning sign. Update it before each
+film's T-7d (the Monday a week before settlement).
+
+## Step 8: Monday watchlist and paper trading
+
+```
+python3 scripts/watchlist.py            # films settling in the next 10 days
+python3 scripts/watchlist.py --all      # every open film
+python3 scripts/watchlist.py --paper    # also log SETUP strikes as paper trades
+```
+
+Run Monday ~10 AM ET. Live Kalshi prices (no account needed), standard
+library only. For each open film: expected score and 80% range, embargo
+status (from `data/embargo/embargoes.csv` and the latest RT snapshot),
+whether the trading window is open (8 days out until Wednesday 10 AM ET of
+release week), and a verdict:
+
+- **SETUP**: expected < 60, reviews due after Wed 10 AM ET or no date
+  announced, window open.
+- **watch**: same, but the window isn't open yet or the embargo is unknown.
+
+Timing, from the 44 weak + late-review films (average gap between the
+market's expected score and the settled score, ET, release week): Monday 10 AM
+-6.2, Tuesday 10 AM -5.4, Wednesday 10 AM -2.1, Thursday 10 AM 0.0. Hour by hour (judging "weak" at each hour), the gap is about -6 from
+Sunday through Monday 10 AM, -5 to -5.3 Monday midday, about -4 Tuesday
+morning, -2 by Tuesday night, ~0 by Wednesday 10 AM; spreads tighten from
+~5c to ~3c after Monday noon ET. Neighbouring hours differ by less than the
+noise (standard error ~2 points). Practical rule: buy Monday 10 AM ET (9 AM CT),
+or by 2 PM ET if spreads are wide; don't start after Tuesday ~6 PM ET; the repricing is usually
+done by Thursday morning, a natural time to sell (holding to settlement adds
+review risk without extra expected gain). Weak films whose reviews came on
+time went the other way after Monday (+2.5 by Tuesday), so the embargo call
+is the key input.
+
+For SETUP/watch films it lists strikes priced 10-90c with the cost of "No",
+Kalshi's fee, and a rough "if history repeats" probability (the market's own
+curve shifted down 6 points). Strike-to-strike differences in that column are
+mostly noise from the 5-point strike ladder; read it per film, not per strike.
+
+`--paper` appends SETUP strikes to `data/watchlist/paper_trades.csv` (one
+contract each, at the price seen) so the rule can be scored after settlement.
+Each run also saves `data/watchlist/<date>.csv`.
+
+Keep `data/embargo/embargoes.csv` current before running: add the
+announced embargo date (`review_embargo_et`, ET, e.g. `2026-12-23 15:00`, or
+just the date) as soon as it's reported.
+
+### If something goes wrong
+
+- **"SSL certificate error"**: run `pip3 install certifi`, then re-run.
+- **`python3` asks to install developer tools**: accept, then re-run.
+- Anything else: paste the error back to Claude.
+
+## Step 9: Polymarket comparison (backlog #3)
+
+Polymarket runs its own Rotten Tomatoes markets on many of the same films. This step checks whether the two venues ever disagreed by enough to profit from after fees.
+
+```
+python3 scripts/polymarket_pull.py                 # first time (about 10 min)
+python3 scripts/polymarket_pull.py --reuse-events  # later: skip the search, fetch only new prices
+python3 scripts/venue_compare.py                   # the comparison (about 2 min)
+```
+
+`polymarket_pull.py` runs on your Mac and needs no account or key. It does four things:
+
+1. **Finds the events.** It searches for every Polymarket Rotten Tomatoes event, closed ones included.
+2. **Translates the strikes.** "60+" means at least 60, which is Kalshi's "Above 59". Older events (2024 to mid-2025) used brackets ("<60", "60-69", "90+") instead; the comparison adds those up.
+3. **Matches to Kalshi.** It reads the settlement date from the rules and matches each event to a Kalshi film by title. `same_settle` marks films where both venues read RT on the same morning. In summer 2025 Polymarket read on release Friday, three days before Kalshi.
+4. **Downloads prices.** It gets Yes prices: 3-hour prices for every film, plus 30-minute prices for roughly the last 3 months of films.
+
+| File | What's in it |
+|---|---|
+| `data/polymarket/events.csv` | One row per Polymarket event, with the Kalshi match and settlement date |
+| `data/polymarket/markets.csv` | One row per market: threshold, Kalshi-equivalent strike, Yes token, resolution |
+| `data/polymarket/prices/<kalshi event>.csv` | Yes price over time (`bucket` = 1800 or 10800 seconds) |
+| `data/polymarket/analysis/summary.txt` | The comparison |
+| `data/polymarket/analysis/pairs.csv` | Film x checkpoint x strike: both prices and the outcome |
+| `data/polymarket/analysis/hourly_pairs.csv` | The same pairs every hour of the final week |
+
+### What we found (Dec 2026, 121 films where both venues read RT the same morning)
+
+- **The two venues often disagreed.** From Thursday on, about half of the matched strikes were 5 cents or more apart.
+- **Kalshi was usually right.** When they disagreed by 5 cents or more, the outcome landed on Polymarket's side only 7-35% of the time, depending on the day. Polymarket's strike-by-strike accuracy was worse at every checkpoint (significantly so on Saturday and Monday morning).
+- **Polymarket caught up to Kalshi, not the reverse.** In the 6 hours after a 5-cent gap, Polymarket moved about 9 cents toward Kalshi and Kalshi moved about 0.
+- **Following Polymarket on Kalshi lost money** at every checkpoint, so Polymarket adds nothing to the Kalshi watchlist.
+- **The reverse looked profitable on paper.** Buying on Polymarket toward Kalshi's price returned about +22 cents per $1 contract. Two catches make it unusable:
+  - Polymarket's price history has no bid/ask, so the fills are assumed.
+  - These prices come from Polymarket's international exchange, which is closed to US users. Polymarket US is a separate exchange with its own order book, so these prices don't describe it.
+
+## Step 10: TMDB film details (backlog #4)
+
+```
+python3 scripts/tmdb_pull.py        # on your Mac; needs .tmdb_token (about 7 min first time, cached after)
+python3 scripts/tmdb_analysis.py    # the tests (a few seconds)
+```
+
+`tmdb_pull.py` finds each Kalshi film on TMDB. It confirms every match by checking that the director is the same as on Rotten Tomatoes, and notes any mismatch in the `check` column of `data/tmdb/ids.csv`. To fix a wrong match, put the right `tmdb_id` in that file and set `source` to `manual`; manual rows are never overwritten. Use `--research` to redo the matching.
+
+`data/tmdb/films.csv` holds only things known before reviews come out:
+- budget, runtime and studios
+- franchise, and which installment this is
+- TMDB keywords
+- every release date, including festival premieres
+- how earlier films by the director, writers and top 4 cast were rated, counting only films out at least 30 days before this one's wide release (the Friday before Kalshi's Monday)
+
+Each film's own TMDB rating and popularity are left out, because they come after release.
+
+### What we found (Dec 2026, 222 settled films)
+
+- **The data does say something about the final score.** Festival films that were out 30+ days early scored about 15 points higher. A24 films scored about 17 points higher. A director's recent track record correlated about 0.24 with the score.
+- **Kalshi already prices it.** A week out, the only signals that cleared the chance threshold were "budget known" and "out 30+ days early". Neither survived a check that also controls for the price level and volume, and neither showed up in strike prices.
+- **The walk-forward model got no better.** Adding TMDB features made the average miss slightly worse at T-7d, Thursday and Friday. Strike pricing was also slightly worse, and the backtest intervals all include zero.
+- **Weak films:** nothing in TMDB reliably separates the weak films that fall further from the ones that don't.
+
+## Step 11: Metacritic (backlog #5)
+
+```
+python3 scripts/mc_pull.py --backfill   # on your Mac, about 25 min, safe to stop and re-run
+python3 scripts/mc_analysis.py          # the tests (a few seconds)
+```
+
+**How the backfill works.** `mc_pull.py` reads each film's public Metacritic critic-reviews page and takes:
+- the Metascore
+- the review count and the positive / mixed / negative split
+- the 10 reviews the page shows first, each with its date
+
+Scripts aren't allowed to use Metacritic's search, so the page address is guessed from the title. The guess is confirmed by the IMDb id from TMDB. If a page wasn't found or is wrong, put the right address in `data/mc/urls.csv` and set `source` to `manual`.
+
+**Live readings.** `rt_snapshot.py --loop` now also reads Metacritic for every open film each hour. The readings go to `data/mc/snapshots.csv`, so Metacritic, Rotten Tomatoes and the order books line up hour by hour.
+
+**The idea we tested.** A healthy Tomatometer with a low Metascore means lots of lukewarm "fresh" reviews, so the RT score should slip by Monday. The test compares the market's expected score with "Metacritic's view": the RT score you'd expect from the Metascore and the positive/mixed split, fitted only on films that settled earlier.
+
+**The catch: look-ahead.** Metacritic only shows today's score. On Thursday morning only about 60% of a typical film's Metacritic reviews were already out. A "clean" film is one with at least 9 of its 10 sampled reviews dated before the checkpoint day.
+
+### What we found (Dec 2026, 217 films with a Metascore)
+
+- **Metacritic tracks RT closely.** The two correlate at 0.92.
+- **The market is closer to Monday's score than Metacritic's view is,** even from Thursday, and even on clean films. On Thursday the market misses by 3.2 points and Metacritic's view by 5.9.
+- **Thursday looked promising, but most of it is look-ahead.** When the market was 10+ points above Metacritic's view, RT fell about 2.8 points by Monday, and fading it made +$22. But most of that came from films whose Metacritic reviews weren't out yet on Thursday. A test with deliberately leaked scores produced the same pattern. On clean films only 3 qualified.
+- **From Friday on, there's no signal.** Fading the market on Saturday lost money.
+- **The original version of the idea failed.** Films with a Metascore under 60 that the market expected to reach 70+ didn't fall; if anything they rose slightly.
+- **RT's own average rating** (final value) said nothing either.
+- **What's still open.** The Thursday version can only be tested cleanly with Metascores recorded at the time. The hourly loop now does that, but at 1-3 qualifying films a month it will take a while.
+
+## Step 12: Snowflake + scheduled jobs (runs without your Mac)
+
+### How it works
+- **GitHub Actions runs the scripts on a schedule.** The schedules live in `.github/workflows/`; times are UTC.
+
+| Job | When | What |
+|---|---|---|
+| Hourly snapshot | :07 every hour | RT, Metacritic and order books for films in release week (others every 6h); uploads the new rows to the Snowflake stage |
+| Daily load and dbt | 11:13 UTC (about 5 AM CT) | Kalshi film list and reference tables; loads everything staged into RAW; `dbt build` |
+| Weekly rebuild | Tuesday 11:41 UTC | price history and trades for films that just settled; RT/TMDB/Metacritic details for new films; load; dbt |
+| Monday watchlist | Monday 10 AM ET (9 AM CT) | snapshot, watchlist, paper trades, email |
+
+- **Snowflake holds the data.**
+  - Uploads go to the stage `@RT_KALSHI.RAW.LANDING`. Uploading doesn't start the warehouse, so it's free.
+  - The daily job copies new files into the `RAW` tables (text, append-only), and dbt builds `STAGING` (clean views) and `MARTS` (tables) from them.
+  - The warehouse stops itself 60 seconds after the last query, and a monthly cap stops it at about $10.
+- **The repo holds the code** plus a few small reference files the jobs update and commit back: page matches, the latest readings, TMDB matches, the embargo log and paper trades.
+
+### Marts (query them in Snowsight)
+
+| Table | One row per |
+|---|---|
+| `MARTS.DIM_FILM` | Kalshi film, with settlement, RT, Metacritic and TMDB details |
+| `MARTS.FCT_MARKET_HOURLY` | strike per hour: bid, ask, mid, volume, outcome |
+| `MARTS.FCT_RT_READINGS` | RT reading, live and Wayback, with hours to settlement |
+| `MARTS.FCT_MC_READINGS` | Metacritic reading |
+| `MARTS.FCT_ORDERBOOKS` | order-book reading per strike |
+| `MARTS.FCT_TRADES` | Kalshi trade |
+| `MARTS.FCT_PAPER_TRADES` | Monday paper trade, with its result after settlement |
+
+To get a table into a CSV for the analysis scripts:
+
+```
+python3 scripts/warehouse.py export --tables MARTS.FCT_RT_READINGS
+```
+
+The file lands in `data_export/`. To see what's staged and loaded: `python3 scripts/warehouse.py status`.
+
+### One-time setup
+1. **Snowflake.** Paste `setup/snowflake_setup.sql` into a worksheet, fill in your public key and username, and click Run All. The last result is your account ID.
+2. **Your Mac.**
+   - Run: `python3 -m pip install --user snowflake-connector-python`
+   - Then: `echo "SNOWFLAKE_ACCOUNT=<account id>" > .env`
+3. **Load the history once.** Run: `python3 scripts/warehouse.py backfill`, then `python3 scripts/warehouse.py load`.
+4. **GitHub.**
+   - Create an empty private repo named `rt-kalshi-model`.
+   - In the project folder, run: `git init -b main && git add . && git status`
+   - Check that the list has no `.keys`, `.env` or token files, and no data except the small reference files.
+   - Then run: `git commit -m "RT/Kalshi project"` and `gh repo create rt-kalshi-model --private --source . --push`
+5. **Secrets.** In the repo, go to Settings → Secrets and variables → Actions → New repository secret, and add:
+   - `SNOWFLAKE_ACCOUNT`
+   - `SNOWFLAKE_PRIVATE_KEY`: `pbcopy < .keys/snowflake_rsa_key.p8`, then paste
+   - `TMDB_TOKEN`: `pbcopy < .tmdb_token`
+   - `SMTP_USER`, `SMTP_PASSWORD` (a Gmail app password, not your normal password) and optionally `ALERT_TO`
+6. **First runs.** In the Actions tab, run **Daily load and dbt**, then **Hourly snapshot**, by hand once each.
+7. **Switch off the Mac loop.** Once the hourly runs are green, press Ctrl-C in its window. Scheduled runs that fail email you automatically.
+
+### Notes
+- **dbt is pinned to 1.10–1.12** (`requirements-dbt.txt`).
+- **GitHub minutes.** A private repo gets 2,000 free Actions minutes a month. The hourly job uses about 1–2 minutes a run.
+- **Wayback.** When `wayback_rt.py` finishes, run `python3 scripts/warehouse.py upload --tables WAYBACK_RT_HISTORY`. The next daily job loads it.
+

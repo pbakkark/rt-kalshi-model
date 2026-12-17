@@ -1,0 +1,43 @@
+# Secrets: never commit
+.keys/
+.env
+.tmdb_token
+.apify_token
+
+# Data lives in Snowflake. Only the small reference files that scheduled runs
+# depend on are kept in git (page matches, latest readings, embargo log,
+# paper trades).
+data/*
+!data/rt/
+data/rt/*
+!data/rt/urls.csv
+!data/rt/films.csv
+!data/mc/
+data/mc/*
+!data/mc/urls.csv
+!data/mc/films.csv
+!data/mc/reviews.csv
+!data/tmdb/
+data/tmdb/*
+!data/tmdb/ids.csv
+!data/embargo/
+!data/watchlist/
+data/watchlist/*
+!data/watchlist/paper_trades.csv
+data_export/
+
+# Tooling
+__pycache__/
+*.pyc
+.venv/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+.DS_Store
+
+# separate repo for the one-off cloud test
+cloud_check/
+
+# copies of .github/workflows (the live ones are in .github/workflows)
+/workflows/

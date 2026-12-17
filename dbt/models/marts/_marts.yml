@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: dim_film
+    description: One row per Kalshi film market, with RT, Metacritic and TMDB details.
+    columns:
+      - name: event_ticker
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['settled', 'open']
+      - name: final_score
+        description: Kalshi's settled Tomatometer (null while open, or when the exact value is unknown).
+        data_tests:
+          - not_null:
+              config:
+                where: "status = 'settled'"
+                severity: warn
+  - name: fct_market_hourly
+    description: Hourly Kalshi price per strike; outcome = 1 if the film settled above the strike.
+    columns:
+      - name: candle_id
+        data_tests: [unique, not_null]
+  - name: fct_rt_readings
+    description: All Rotten Tomatoes readings (live hourly snapshots + Wayback Machine copies).
+    columns:
+      - name: reading_id
+        data_tests: [unique, not_null]
+      - name: critics_reviews
+        data_tests: [not_null]
+  - name: fct_mc_readings
+    columns:
+      - name: snapshot_id
+        data_tests: [unique, not_null]
+  - name: fct_orderbooks
+    columns:
+      - name: book_id
+        data_tests: [unique, not_null]
+  - name: fct_trades
+    columns:
+      - name: trade_id
+        data_tests: [unique, not_null]
+  - name: fct_paper_trades
+    description: Monday watchlist paper trades and their result after settlement.
+    columns:
+      - name: paper_trade_id
+        data_tests: [unique, not_null]

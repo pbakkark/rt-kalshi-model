@@ -1,0 +1,18 @@
+# Connection for dbt. Nothing secret lives here: the values come from
+# environment variables (GitHub passes them from the repo's secrets; on your
+# Mac, export them or keep them in the project's .env and `source` it).
+rt_kalshi:
+  target: prod
+  outputs:
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'RT_BOT') }}"
+      authenticator: snowflake_jwt
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '.keys/snowflake_rsa_key.p8') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'RT_ROLE') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'RT_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'RT_KALSHI') }}"
+      schema: marts
+      threads: 4
+      client_session_keep_alive: false

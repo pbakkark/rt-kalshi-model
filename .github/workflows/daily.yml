@@ -1,0 +1,51 @@
+name: Daily load and dbt
+
+# Once a day (about 5 AM CT): refresh Kalshi's film list, upload the
+# reference tables, start the warehouse, load everything new into RAW, run
+# dbt (models + tests). The warehouse shuts off by itself 60 seconds later.
+# A failed load or test fails the run, and GitHub emails you.
+on:
+  schedule:
+    - cron: "13 11 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: rt-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_PRIVATE_KEY_PATH: ${{ github.workspace }}/.keys/snowflake_rsa_key.p8
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dbt.txt
+      - run: pip install -r requirements-dbt.txt
+      - name: Snowflake key
+        env:
+          KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: mkdir -p .keys && printf '%s\n' "$KEY" > .keys/snowflake_rsa_key.p8 && chmod 600 .keys/snowflake_rsa_key.p8
+
+      - name: Kalshi film list
+        run: python scripts/kalshi_pull.py --series KXRT --skip-candles
+      - name: Upload reference tables
+        run: >
+          python scripts/warehouse.py upload --label daily --tables
+          KALSHI_EVENTS KALSHI_MARKETS RT_FILMS RT_URLS MC_FILMS MC_REVIEWS EMBARGOES PAPER_TRADES
+      - name: Load staged files into RAW
+        run: python scripts/warehouse.py load
+      - name: dbt build
+        run: |
+          dbt build --project-dir dbt --profiles-dir dbt
+          dbt source freshness --project-dir dbt --profiles-dir dbt || true

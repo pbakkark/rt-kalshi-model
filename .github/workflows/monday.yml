@@ -1,0 +1,77 @@
+name: Monday watchlist
+
+# Monday 10 AM Eastern (9 AM Central): snapshot open films, run the
+# watchlist, record paper trades and email the result. GitHub's clock is UTC,
+# so it's scheduled at both 14:03 and 15:03 UTC and only the run that lands at
+# 10 AM Eastern (summer or winter time) does the work.
+on:
+  schedule:
+    - cron: "3 14 * * 1"
+    - cron: "3 15 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: rt-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_PRIVATE_KEY_PATH: ${{ github.workspace }}/.keys/snowflake_rsa_key.p8
+
+jobs:
+  watchlist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Is it 10 AM Eastern?
+        id: clock
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=America/New_York date +%H)" != "10" ]; then
+            echo "Not 10 AM Eastern; the other scheduled run will do it."
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.clock.outputs.go == 'yes'
+      - uses: actions/setup-python@v5
+        if: steps.clock.outputs.go == 'yes'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - if: steps.clock.outputs.go == 'yes'
+        run: pip install -r requirements.txt
+      - name: Snowflake key
+        if: steps.clock.outputs.go == 'yes'
+        env:
+          KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: mkdir -p .keys && printf '%s\n' "$KEY" > .keys/snowflake_rsa_key.p8 && chmod 600 .keys/snowflake_rsa_key.p8
+
+      - name: Kalshi open films
+        if: steps.clock.outputs.go == 'yes'
+        run: python scripts/kalshi_pull.py --series KXRT --skip-candles
+      - name: Snapshot open films
+        if: steps.clock.outputs.go == 'yes'
+        run: python scripts/rt_snapshot.py --now
+      - name: Watchlist and paper trades
+        if: steps.clock.outputs.go == 'yes'
+        run: python scripts/watchlist.py --paper | tee watchlist.txt
+      - name: Email it
+        if: steps.clock.outputs.go == 'yes'
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+        run: python scripts/notify.py --subject "RT watchlist $(TZ=America/Chicago date '+%a %b %-d')" --body-file watchlist.txt
+      - name: Upload
+        if: always() && steps.clock.outputs.go == 'yes'
+        run: >
+          python scripts/warehouse.py upload --label monday --tables
+          WATCHLIST PAPER_TRADES RT_SNAPSHOTS MC_SNAPSHOTS KALSHI_ORDERBOOKS
+      - name: Save reference files
+        if: always() && steps.clock.outputs.go == 'yes'
+        run: bash scripts/save_state.sh monday

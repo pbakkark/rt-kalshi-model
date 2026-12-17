@@ -1,0 +1,64 @@
+name: Weekly rebuild
+
+# Tuesday morning, after Monday's settlement: full price history and trades
+# for films that just settled, Rotten Tomatoes / TMDB / Metacritic details for
+# new films, then upload, load and dbt.
+on:
+  schedule:
+    - cron: "41 11 * * 2"
+  workflow_dispatch:
+
+concurrency:
+  group: rt-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_PRIVATE_KEY_PATH: ${{ github.workspace }}/.keys/snowflake_rsa_key.p8
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dbt.txt
+      - run: pip install -r requirements-dbt.txt
+      - name: Keys
+        env:
+          KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+          TMDB: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          mkdir -p .keys && printf '%s\n' "$KEY" > .keys/snowflake_rsa_key.p8 && chmod 600 .keys/snowflake_rsa_key.p8
+          printf '%s' "$TMDB" > .tmdb_token && chmod 600 .tmdb_token
+
+      - name: Kalshi prices for recent films
+        run: python scripts/kalshi_pull.py --series KXRT --recent-days 10
+      - name: Kalshi trades for recent films
+        run: python scripts/kalshi_trades.py --recent-days 10
+      - name: Rotten Tomatoes pages for newly settled films
+        run: python scripts/rt_snapshot.py --backfill
+      - name: TMDB details
+        run: python scripts/tmdb_pull.py
+      - name: Metacritic pages for new films
+        run: python scripts/mc_pull.py --backfill
+      - name: Upload
+        if: always()
+        run: >
+          python scripts/warehouse.py upload --label weekly --tables
+          KALSHI_EVENTS KALSHI_MARKETS KALSHI_CANDLES KALSHI_TRADES RT_FILMS RT_URLS
+          MC_FILMS MC_REVIEWS TMDB_IDS TMDB_FILMS
+      - name: Save reference files
+        if: always()
+        run: bash scripts/save_state.sh weekly
+      - name: Load and dbt
+        run: |
+          python scripts/warehouse.py load
+          dbt build --project-dir dbt --profiles-dir dbt
