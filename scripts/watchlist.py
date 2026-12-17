@@ -26,9 +26,19 @@ For setups it lists strikes priced 10-90c with the cost of buying "No",
 Kalshi's fee, and a rough "if history repeats" estimate (the market's own
 probability curve shifted down 6 points). Not financial advice.
 
+TWO RULES ARE PAPER-TRADED SIDE BY SIDE (each with its own count):
+  v1 (locked Dec 2026): weak AND late/unannounced reviews, as above.
+  v2 (added Dec 17, 2026): every weak film, no embargo condition. In the
+     2024-2026 backtest the late-review filter added nothing measurable:
+     weak films with early reviews did at least as well. All weak films
+     (63): median -4.5 pts, 44 settled lower vs 19 higher; since 2025 the
+     median is still about -4.5 but the mean is about -4.
+  Both use the same timing window and the same strikes (10-90c, buy No).
+
 Writes data/watchlist/<date>.csv; with --paper, appends to
-data/watchlist/paper_trades.csv (one contract per flagged strike) so the
-rule can be scored after settlement.
+data/watchlist/paper_trades.csv, one row per rule per strike (a v1 strike
+is logged twice, once as v1 and once as v2), so each rule can be scored on
+its own after settlement.
 """
 
 import argparse
@@ -53,7 +63,8 @@ WEAK_BELOW = 60
 LATE_CUTOFF_H = 120        # Wednesday 10 AM ET = 120h before the Monday 10 AM reading
 BEST_BUY_UNTIL_H = 144     # Tuesday 10 AM ET: most of the drift is still ahead until then
 WINDOW_OPENS_H = 8 * 24    # look from ~8 days out ...
-HISTORY_SHIFT = 6.0        # weak + late films settled ~6 pts below the week-out price
+HISTORY_SHIFT = {"v1": 6.0,   # weak + late films settled ~6 pts below the week-out price
+                 "v2": 4.5}   # all weak films: median ~4.5 pts below (a rough guide only)
 PRICE_MIN, PRICE_MAX = 0.10, 0.90
 
 try:
@@ -269,20 +280,24 @@ def main():
             verdict = "watch"
         else:
             verdict = "-"
+        rules = [name for name, ok in (("v1", verdict == "SETUP"),
+                                       ("v2", weak and window.startswith("OPEN"))) if ok]
         settle_et = datetime.fromtimestamp(settle, ET)
         row = {"checked_utc": now.isoformat(timespec="minutes"), "event_ticker": f["event_ticker"],
                "movie": f["movie"], "settles_et": settle_et.strftime("%a %b %d %-I%p"),
                "days_left": round(hours_left / 24, 1), "expected": imp["mean"],
                "range_80": f"{imp['p10']}-{imp['p90']}", "weak": int(weak), "embargo": e_label,
-               "window": window, "verdict": verdict, "note": e_note}
+               "window": window, "verdict": verdict, "rules": "+".join(rules), "note": e_note}
         rows.append(row)
-        if verdict in ("SETUP", "watch"):
+        if verdict in ("SETUP", "watch") or rules:
+            main_rule = "v1" if "v1" in rules or not rules else "v2"
             for strike, b, a, tk in sorted(quotes):
                 mid = (b + a) / 2
                 if not (PRICE_MIN <= mid <= PRICE_MAX):
                     continue
                 no_cost = 1 - b
-                p_no_hist = 1 - S(strike + HISTORY_SHIFT)
+                p_hist = {k: round(1 - S(strike + v), 3) for k, v in HISTORY_SHIFT.items()}
+                p_no_hist = p_hist[main_rule]
                 candidates.append({
                     "checked_utc": row["checked_utc"], "event_ticker": f["event_ticker"],
                     "movie": f["movie"], "verdict": verdict, "ticker": tk, "strike": strike,
@@ -290,31 +305,35 @@ def main():
                     "fee": round(fee(no_cost), 3),
                     "p_no_market": round(1 - mid, 3), "p_no_if_history": round(p_no_hist, 3),
                     "edge_if_history": round(p_no_hist - no_cost - fee(no_cost), 3),
-                    "expected_at_check": imp["mean"], "settles_et": row["settles_et"]})
+                    "expected_at_check": imp["mean"], "settles_et": row["settles_et"],
+                    "rules": "+".join(rules), "_p_hist": p_hist})
 
     rows.sort(key=lambda r: r["days_left"])
     print(f"\nWATCHLIST {now.astimezone(ET):%a %b %d %Y %-I:%M %p} ET"
           + ("   (saved prices, not live)" if args.offline else ""))
-    print("Setup = expected score < 60 AND reviews due after Wed 10 AM ET (or no date), "
-          "checked before Wed 10 AM of release week.\n")
+    print("Rule v1 (SETUP) = expected score < 60 AND reviews due after Wed 10 AM ET (or no date).")
+    print("Rule v2 = expected score < 60, any review timing. Both only while the window is open "
+          "(before Wed 10 AM of release week).\n")
     print(f"{'film':<30}{'settles (ET)':<17}{'days':>5}{'expect':>8}{'80% range':>11}  "
-          f"{'embargo':<30}{'window':<24}verdict")
+          f"{'embargo':<30}{'window':<24}{'verdict':<8}rules")
     for r in rows:
         print(f"{r['movie'][:29]:<30}{r['settles_et']:<17}{r['days_left']:>5}{r['expected']:>8}"
-              f"{r['range_80']:>11}  {r['embargo'][:29]:<30}{r['window']:<24}{r['verdict']}")
+              f"{r['range_80']:>11}  {r['embargo'][:29]:<30}{r['window']:<24}{r['verdict']:<8}"
+              f"{r['rules'] or '-'}")
         if r["note"]:
             print(f"{'':<30}  note: {r['note'][:110]}")
 
     if candidates:
         print("\nSTRIKES TO CONSIDER (buy NO). 'if history' = market curve shifted down "
-              f"{HISTORY_SHIFT:.0f} pts; a rough guide, not a forecast.")
+              f"{HISTORY_SHIFT['v1']:.0f} pts for v1 films, {HISTORY_SHIFT['v2']:.1f} for v2-only films; "
+              "a rough guide, not a forecast.")
         print(f"  {'film':<26}{'strike':>8}{'yes bid/ask':>14}{'No cost':>9}{'fee':>6}"
               f"{'P(No) mkt':>11}{'if history':>12}{'edge':>7}")
         for c in candidates:
             print(f"  {c['movie'][:25]:<26}{'>' + str(int(c['strike'])):>8}"
                   f"{c['yes_bid']:>8.2f}/{c['yes_ask']:<5.2f}{c['no_cost']:>9.2f}{c['fee']:>6.3f}"
                   f"{c['p_no_market']:>11.2f}{c['p_no_if_history']:>12.2f}{c['edge_if_history']:>+7.2f}"
-                  + ("" if c["verdict"] == "SETUP" else "  (watch only)"))
+                  + ("  (v1+v2)" if "v1" in c["rules"] else "  (v2 only)" if c["rules"] else "  (watch only)"))
         print("\nStrikes on one film win or lose together: treat them as one bet, keep it small.")
         print("Timing (history): buy Monday 10 AM ET (9 AM CT); if spreads are wide (>5c), by 2 PM ET.")
         print("Don't start after Tuesday ~6 PM ET. Consider selling Thursday ~10 AM ET.")
@@ -330,22 +349,39 @@ def main():
     print(f"\nSaved {day_file}")
 
     if args.paper:
-        setups = [c for c in candidates if c["verdict"] == "SETUP"]
-        if not setups:
-            print("No SETUP strikes to paper-trade (watch-only films are not recorded).")
+        trades = []
+        for c in candidates:
+            for rule in filter(None, c["rules"].split("+")):
+                p_no_hist = c["_p_hist"][rule]
+                t = {k: v for k, v in c.items() if k not in ("rules", "_p_hist")}
+                t.update(rule=rule, p_no_if_history=p_no_hist,
+                         edge_if_history=round(p_no_hist - c["no_cost"] - c["fee"], 3))
+                trades.append(t)
+        if not trades:
+            print("No v1 or v2 strikes to paper-trade (watch-only films are not recorded).")
             return
         log = OUT / "paper_trades.csv"
-        existing = {(r["ticker"], r["checked_utc"][:10]) for r in read_csv(log)}
-        new = [c for c in setups if (c["ticker"], c["checked_utc"][:10]) not in existing]
+        fields = ["checked_utc", "rule"] + [k for k in trades[0] if k not in ("checked_utc", "rule")] \
+            + ["side", "result", "pnl"]
+        old = read_csv(log)
+        if old and "rule" not in old[0]:          # log written before rule v2 existed: all rows are v1
+            with open(log, "w", newline="", encoding="utf-8") as fh:
+                w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+                w.writeheader()
+                w.writerows({**r, "rule": "v1"} for r in old)
+            old = read_csv(log)
+        existing = {(r.get("rule", "v1"), r["ticker"], r["checked_utc"][:10]) for r in old}
+        new = [t for t in trades if (t["rule"], t["ticker"], t["checked_utc"][:10]) not in existing]
         write_header = not log.exists()
         with open(log, "a", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(setups[0].keys()) + ["side", "result", "pnl"])
+            w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
             if write_header:
                 w.writeheader()
-            for c in new:
-                w.writerow({**c, "side": "NO", "result": "", "pnl": ""})
-        print(f"Recorded {len(new)} paper trades in {log} "
-              f"({len(setups) - len(new)} already recorded today).")
+            for t in new:
+                w.writerow({**t, "side": "NO", "result": "", "pnl": ""})
+        n1 = sum(t["rule"] == "v1" for t in new)
+        print(f"Recorded {len(new)} paper trades in {log} (v1: {n1}, v2: {len(new) - n1}; "
+              f"{len(trades) - len(new)} already recorded today).")
 
 
 if __name__ == "__main__":

@@ -229,7 +229,7 @@ film's T-7d (the Monday a week before settlement).
 ```
 python3 scripts/watchlist.py            # films settling in the next 10 days
 python3 scripts/watchlist.py --all      # every open film
-python3 scripts/watchlist.py --paper    # also log SETUP strikes as paper trades
+python3 scripts/watchlist.py --paper    # also log rule v1 and v2 strikes as paper trades
 ```
 
 Run Monday ~10 AM ET. Live Kalshi prices (no account needed), standard
@@ -241,6 +241,19 @@ release week), and a verdict:
 - **SETUP**: expected < 60, reviews due after Wed 10 AM ET or no date
   announced, window open.
 - **watch**: same, but the window isn't open yet or the embargo is unknown.
+- **rules** column: `v1` = SETUP (the locked rule); `v2` = expected < 60 with
+  the window open, whatever the review timing (added December 17, 2026).
+
+**Why rule v2 (December 17, 2026 recheck, 63 weak films 2024-2026):** the
+late-review filter added nothing measurable. Weak films with early reviews
+settled 3.1 below the week-out price (median -4.0), and buying No on their
+10-90c strikes made +$0.82 per film, versus +$0.51 for weak + late films.
+Outliers don't drive the weak-film gap: median -4.5, 20%-trimmed mean -5.6, 44
+films settled lower vs 19 higher (not-weak films: 72 vs 83). The gap was much
+bigger in 2024 (-13) than since (about -4), so expect a few cents a contract at
+best. The statement below that on-time weak films "went the other way" came
+from an hour-by-hour price check, not from settled scores; the per-film
+results above are the better guide.
 
 Timing, from the 44 weak + late-review films (average gap between the
 market's expected score and the settled score, ET, release week): Monday 10 AM
@@ -260,8 +273,11 @@ Kalshi's fee, and a rough "if history repeats" probability (the market's own
 curve shifted down 6 points). Strike-to-strike differences in that column are
 mostly noise from the 5-point strike ladder; read it per film, not per strike.
 
-`--paper` appends SETUP strikes to `data/watchlist/paper_trades.csv` (one
-contract each, at the price seen) so the rule can be scored after settlement.
+`--paper` appends rule v1 and rule v2 strikes to `data/watchlist/paper_trades.csv`
+(one contract each, at the price seen, one row per rule, with a `rule` column)
+so each rule can be scored on its own after settlement in
+`MARTS.FCT_PAPER_TRADES` (`rule_version`). A v1 strike is also a v2 strike, so
+it appears twice. Count each rule by film, never by contract.
 Each run also saves `data/watchlist/<date>.csv`.
 
 Keep `data/embargo/embargoes.csv` current before running: add the

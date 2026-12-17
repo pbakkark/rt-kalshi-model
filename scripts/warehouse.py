@@ -74,7 +74,7 @@ TABLES = {
 
 # Tables dbt reads that may not have a file yet (created empty so dbt can run)
 EMPTY_TABLE_HEADERS = {
-    "PAPER_TRADES": ("checked_utc,event_ticker,movie,verdict,ticker,strike,yes_bid,yes_ask,no_cost,fee,"
+    "PAPER_TRADES": ("checked_utc,rule,event_ticker,movie,verdict,ticker,strike,yes_bid,yes_ask,no_cost,fee,"
                      "p_no_market,p_no_if_history,edge_if_history,expected_at_check,settles_et,"
                      "side,result,pnl").split(","),
     "MC_SNAPSHOTS": ("fetched_utc,event_ticker,movie,mc_url,settle_time,hours_to_settle,metascore,mc_reviews,"
