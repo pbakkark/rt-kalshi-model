@@ -46,10 +46,10 @@ models:
     description: Monday watchlist paper trades and their result after settlement, one row per rule per strike.
     columns:
       - name: rule_version
-        description: "v1 = weak film + late or unannounced reviews (locked Dec 2026); v2 = every weak film (added Dec 17, 2026). Score each rule separately, by film."
+        description: "A = weak film + late or unannounced reviews (locked Dec 2026); B = every weak film (added Dec 17, 2026). Score each rule separately, by film."
         data_tests:
           - accepted_values:
               arguments:
-                values: ['v1', 'v2']
+                values: ['A', 'B']
       - name: paper_trade_id
         data_tests: [unique, not_null]

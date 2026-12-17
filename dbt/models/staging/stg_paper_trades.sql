@@ -1,9 +1,9 @@
 -- Paper trades logged by the Monday watchlist (buy No on flagged strikes).
--- One row per rule per strike: rule v1 = weak + late/unannounced reviews,
--- rule v2 = every weak film. Rows logged before v2 existed have no rule: v1.
+-- One row per rule per strike: rule A = weak + late/unannounced reviews,
+-- rule B = every weak film. Rows logged before rule B existed have no rule: A.
 select
-    coalesce(rule, 'v1') || '|' || ticker || '|' || left(checked_utc, 10)  as paper_trade_id,
-    coalesce(rule, 'v1')                       as rule_version,
+    coalesce(rule, 'A') || '|' || ticker || '|' || left(checked_utc, 10)  as paper_trade_id,
+    coalesce(rule, 'A')                       as rule_version,
     {{ to_ts('checked_utc') }}                 as checked_at,
     event_ticker,
     movie,
@@ -18,4 +18,4 @@ select
     try_to_double(expected_at_check)           as expected_at_check
 from {{ source('raw', 'paper_trades') }}
 where ticker is not null
-{{ latest("coalesce(rule, 'v1'), ticker, left(checked_utc, 10)") }}
+{{ latest("coalesce(rule, 'A'), ticker, left(checked_utc, 10)") }}
