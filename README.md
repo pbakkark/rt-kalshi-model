@@ -279,6 +279,9 @@ so each rule can be scored on its own after settlement in
 `MARTS.FCT_PAPER_TRADES` (`rule_version`). A rule A strike is also a rule B strike,
 so it appears twice. Count each rule by film, never by contract.
 Each run also saves `data/watchlist/<date>.csv`.
+Each paper trade also records the order book taken just before it (`book_bid_size`:
+contracts on offer at the No price; `book_bid_depth_5c`: within 5¢ of it), so fills
+can be judged later. The fee is Kalshi's 0.07 × P × (1 − P), rounded up to $0.0001.
 
 Keep `data/embargo/embargoes.csv` current before running: add the
 announced embargo date (`review_embargo_et`, ET, e.g. `2026-12-23 15:00`, or

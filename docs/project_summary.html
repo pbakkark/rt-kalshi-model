@@ -197,7 +197,7 @@
 <h2 id="q"><span class="n">1</span>The question and how we got the data</h2>
 <p><b>The question:</b> can we predict the Rotten Tomatoes "All Critics" Tomatometer that Kalshi settles on more accurately than Kalshi's own prices do, by enough to make money after the spread and Kalshi's fee?</p>
 <div class="callout gray">
-  <p><b>How the markets work.</b> Each film has a ladder of "Above X" contracts that pay $1 if the score ends above X. Kalshi reads the Tomatometer once, at <b>10:00 AM ET on the Monday after the wide release</b>. A score exactly equal to X loses. The fee is <code>0.07 × P × (1 − P)</code> per contract at price P. Buying No costs <code>1 − Yes bid</code>.</p>
+  <p><b>How the markets work.</b> Each film has a ladder of "Above X" contracts that pay $1 if the score ends above X. Kalshi reads the Tomatometer once, at <b>10:00 AM ET on the Monday after the wide release</b>. A score exactly equal to X loses. The fee is <code>0.07 × P × (1 − P)</code> per contract at price P, rounded up to $0.0001 (to the whole cent before July 7, 2026). Buying No costs <code>1 − Yes bid</code>.</p>
 </div>
 <p><b>The approach:</b> collect everything that could plausibly know something the market doesn't, line it up hour by hour against Kalshi's prices, and test each idea "walk-forward". Each film is predicted using only films that settled before it, exactly as you'd trade live.</p>
 
@@ -331,6 +331,7 @@
   <li><b>Trade result</b> = buying No on every strike priced 10–90¢ at the Monday price, paying the spread and Kalshi's fee. Since 2025 it's +$0.48 per film (95% range −$0.04 to +$1.00), roughly 7–8¢ a contract. Expect a few cents a contract, not the 2024 numbers.</li>
   <li><b>The points figures are probably a bit too big.</b> 11 of rule A's 44 films settled below the lowest strike Kalshi offered, where the ladder has no prices. The prices tell the same story more cleanly: across weak films, strikes priced at 45¢ on average paid out only 29% of the time.</li>
   <li><b>Rule A's history used hindsight.</b> In the backtest, "late" came from when the market's uncertainty collapsed, which you can't know on Monday morning. Rule A uses announced embargo dates instead, which were never tested on past films. Rule B doesn't need embargo data at all.</li>
+  <li><b>Execution checks (December 18):</b> the backtest reads each hourly candle by its end time, so the 10 AM price uses only quotes up to 10:00, and nearly all were current that hour. Moving the entry an hour earlier or later changes the result by a few cents per film; waiting until noon costs about 12¢ per film. Before July 2026 Kalshi rounded fees up to the whole cent, which at one contract per strike would trim about 3¢ per film; some 2024 markets had fees waived, so 2024 results are slightly conservative. Paper trades now also record the order-book size on offer at the No price.</li>
   <li><b>Spreads:</b> about 5¢ on Sunday and Monday morning, about 3¢ after Monday noon.</li>
   <li><b>Why it's still only a lead:</b> the pattern was found by looking at every film, so it hasn't been tested on films it wasn't drawn from. That's what the paper trades are for.</li>
 </ul>

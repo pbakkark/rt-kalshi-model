@@ -75,7 +75,24 @@ except Exception:  # very old Python: fall back to Eastern Standard Time
 
 
 def fee(p):
-    return 0.07 * p * (1 - p)
+    # Kalshi taker fee for one contract: 0.07 x P x (1 - P), rounded up to $0.0001
+    # (fee schedule effective July 7, 2026; RT markets use the standard multiplier of 1)
+    return math.ceil(round(0.07 * p * (1 - p) * 10000, 6)) / 10000
+
+
+def latest_books():
+    """Each strike's most recent order book from rt_snapshot.py (the Monday job takes one
+    just before this script runs). A No buyer pays 1 - Yes bid, so the quantity on offer
+    is the size at the best Yes bid."""
+    books = {}
+    try:
+        for r in read_csv(K / "orderbooks.csv"):
+            t = r.get("ticker")
+            if t and r.get("fetched_utc", "") >= books.get(t, {}).get("fetched_utc", ""):
+                books[t] = r
+    except Exception as e:  # never let a book problem stop the watchlist
+        print(f"  (order books unavailable: {str(e)[:60]})")
+    return books
 
 
 def read_csv(path):
@@ -245,6 +262,7 @@ def main():
     rt = latest_rt()
 
     rows, candidates = [], []
+    books = latest_books()
     for f in films:
         ms = [m for m in f["markets"] if (m.get("strike_type") or "greater") == "greater"
               and m.get("floor_strike") not in (None, "")]
@@ -298,14 +316,18 @@ def main():
                 no_cost = 1 - b
                 p_hist = {k: round(1 - S(strike + v), 3) for k, v in HISTORY_SHIFT.items()}
                 p_no_hist = p_hist[main_rule]
+                bk = books.get(tk, {})
                 candidates.append({
                     "checked_utc": row["checked_utc"], "event_ticker": f["event_ticker"],
                     "movie": f["movie"], "verdict": verdict, "ticker": tk, "strike": strike,
                     "yes_bid": b, "yes_ask": a, "no_cost": round(no_cost, 3),
-                    "fee": round(fee(no_cost), 3),
+                    "fee": round(fee(no_cost), 4),
                     "p_no_market": round(1 - mid, 3), "p_no_if_history": round(p_no_hist, 3),
                     "edge_if_history": round(p_no_hist - no_cost - fee(no_cost), 3),
                     "expected_at_check": imp["mean"], "settles_et": row["settles_et"],
+                    "book_utc": bk.get("fetched_utc", ""), "book_yes_bid": bk.get("yes_bid", ""),
+                    "book_bid_size": bk.get("yes_bid_size", ""),
+                    "book_bid_depth_5c": bk.get("yes_depth_5c", ""),
                     "rules": "+".join(rules), "_p_hist": p_hist})
 
     rows.sort(key=lambda r: r["days_left"])
@@ -333,6 +355,7 @@ def main():
             print(f"  {c['movie'][:25]:<26}{'>' + str(int(c['strike'])):>8}"
                   f"{c['yes_bid']:>8.2f}/{c['yes_ask']:<5.2f}{c['no_cost']:>9.2f}{c['fee']:>6.3f}"
                   f"{c['p_no_market']:>11.2f}{c['p_no_if_history']:>12.2f}{c['edge_if_history']:>+7.2f}"
+                  + (f"  size {float(c['book_bid_size']):,.0f}" if c["book_bid_size"] not in ("", None) else "")
                   + ("  (A+B)" if "A" in c["rules"] else "  (B only)" if c["rules"] else "  (watch only)"))
         print("\nStrikes on one film win or lose together: treat them as one bet, keep it small.")
         print("Timing (history): buy Monday 10 AM ET (9 AM CT); if spreads are wide (>5c), by 2 PM ET.")
@@ -364,11 +387,11 @@ def main():
         fields = ["checked_utc", "rule"] + [k for k in trades[0] if k not in ("checked_utc", "rule")] \
             + ["side", "result", "pnl"]
         old = read_csv(log)
-        if old and "rule" not in old[0]:          # log written before rule B existed: all rows are rule A
+        if old and set(fields) - set(old[0]):    # log written with fewer columns: rewrite its header
             with open(log, "w", newline="", encoding="utf-8") as fh:
                 w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
                 w.writeheader()
-                w.writerows({**r, "rule": "A"} for r in old)
+                w.writerows({**r, "rule": r.get("rule") or "A"} for r in old)  # pre-rule-B rows are A
             old = read_csv(log)
         existing = {(r.get("rule", "A"), r["ticker"], r["checked_utc"][:10]) for r in old}
         new = [t for t in trades if (t["rule"], t["ticker"], t["checked_utc"][:10]) not in existing]

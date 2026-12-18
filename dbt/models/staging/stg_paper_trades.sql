@@ -15,7 +15,12 @@ select
     try_to_double(fee)                         as fee,
     try_to_double(p_no_market)                 as p_no_market,
     try_to_double(p_no_if_history)             as p_no_if_history,
-    try_to_double(expected_at_check)           as expected_at_check
+    try_to_double(expected_at_check)           as expected_at_check,
+    -- order book taken just before the decision: contracts on offer at the No price
+    {{ to_ts('book_utc') }}                    as book_at,
+    try_to_double(book_yes_bid)                as book_yes_bid,
+    try_to_double(book_bid_size)               as book_bid_size,
+    try_to_double(book_bid_depth_5c)           as book_bid_depth_5c
 from {{ source('raw', 'paper_trades') }}
 where ticker is not null
 {{ latest("coalesce(rule, 'A'), ticker, left(checked_utc, 10)") }}

@@ -76,6 +76,7 @@ TABLES = {
 EMPTY_TABLE_HEADERS = {
     "PAPER_TRADES": ("checked_utc,rule,event_ticker,movie,verdict,ticker,strike,yes_bid,yes_ask,no_cost,fee,"
                      "p_no_market,p_no_if_history,edge_if_history,expected_at_check,settles_et,"
+                     "book_utc,book_yes_bid,book_bid_size,book_bid_depth_5c,"
                      "side,result,pnl").split(","),
     "MC_SNAPSHOTS": ("fetched_utc,event_ticker,movie,mc_url,settle_time,hours_to_settle,metascore,mc_reviews,"
                      "mc_positive,mc_mixed,mc_negative,mc_normalized_score,http_status,error").split(","),
