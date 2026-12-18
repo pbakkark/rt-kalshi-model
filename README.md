@@ -284,6 +284,30 @@ Keep `data/embargo/embargoes.csv` current before running: add the
 announced embargo date (`review_embargo_et`, ET, e.g. `2026-12-23 15:00`, or
 just the date) as soon as it's reported.
 
+### Decision plan (written December 18, 2026, before any live results)
+
+Since 2025 the rule B backtest made +$0.48 per film (52 films), but results vary
+by about $2 from film to film. At that size, 30 films still leaves a 95% range of
+about −$0.23 to +$1.19, and an 80% chance of detecting the edge takes about
+105–133 films: 3–3.5 years at 2026's pace of about 36 weak films a year. So the
+decision rule is fixed now:
+
+- **Primary test:** rule B, using only paper trades logged from December 21, 2026 onward. The measure is P&L per film after the spread and Kalshi's fee (one No contract per 10–90¢ strike), with the standard error taken from the live films themselves.
+- **Decide only at these points.** Report every 15 films without deciding.
+
+| Live rule B films | Approve small real money if the mean is at least this many standard errors above $0 | Retire rule B if mean P&L per film is at or below |
+|---|---|---|
+| 30 | 2.6 | −$0.25 |
+| 60 | 2.4 | $0 |
+| 100 | 2.1 | +$0.15 |
+| 130 | 1.9 | not approved by now |
+
+- **Why stricter early:** each extra check adds a chance of a fluke. Resampling the 52 backtest films: with no real edge the plan approves 5% of the time; with an edge as large as 2025–26 it approves 81%; with half that, 35%. Decisions usually come at 76–88 films (about 2–2.5 years); approval at 30 films (about 10 months) needs a strong start.
+- **Supporting evidence, not deciders:** the share of films settling below their Monday price (about 58 films for a clear read), the average score gap (about 71), the price move by Thursday 10 AM, and rule A films against rule B's other films. If they disagree with the P&L, find out why before acting.
+- **Rule A** is a subgroup of rule B, so it gets no separate decision; it's the comparison above.
+- **Approve** means small fixed stakes per film, not scaling up.
+- **Changing a threshold** makes a new plan, judged only on films after the change.
+
 ### If something goes wrong
 
 - **"SSL certificate error"**: run `pip3 install certifi`, then re-run.

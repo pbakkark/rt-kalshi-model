@@ -165,6 +165,7 @@
   <a class="sub" href="#outliers">Outliers and makeup</a>
   <a href="#plan">3. Testing it over time</a>
   <a class="sub" href="#rule">Test plan: rules A and B</a>
+  <a class="sub" href="#decide">Decision plan</a>
   <a class="sub" href="#incremental">New data, new tests</a>
   <a href="#dbt">4. Data setup (dbt)</a>
   <a class="sub" href="#lineage">Data flow</a>
@@ -350,14 +351,24 @@
   <tr><td>How often (history)</td><td>44 films in ~33 months: about one every three weeks</td><td>63 films in ~33 months: about one every two weeks</td></tr>
   <tr><td>Backtest</td><td>Average gap −6.2; +$0.51 per film</td><td>Average gap −5.4; +$0.60 per film</td></tr>
 </table>
-<h3>How many films before it means anything</h3>
+<h3 id="decide">Decision plan: how many films before it means anything</h3>
+<p>Written December 18, 2026, before any live results. Since 2025 the rule B backtest made <b>+$0.48 per film</b> (52 films), but results vary by about <b>$2 from film to film</b>. At that size, 30 films still leaves a 95% range of about −$0.23 to +$1.19, and an 80% chance of detecting the edge takes about 105–133 films: 3–3.5 years at 2026's pace of about 36 weak films a year (10 in 2024, 17 in 2025). So the decision rule is fixed now.</p>
+<table>
+  <tr><th>Live rule B films</th><th>Approve small real money if the mean is at least this many standard errors above $0</th><th>Retire rule B if mean P&amp;L per film is at or below</th></tr>
+  <tr><td>Every 15</td><td colspan="2">Report only; no decision</td></tr>
+  <tr><td>30</td><td>2.6</td><td>−$0.25</td></tr>
+  <tr><td>60</td><td>2.4</td><td>$0</td></tr>
+  <tr><td>100</td><td>2.1</td><td>+$0.15</td></tr>
+  <tr><td>130</td><td>1.9</td><td>not approved by now</td></tr>
+</table>
 <ul>
-  <li><b>First read, after ~15 qualifying films per rule</b> (about seven months for rule B, about a year for rule A): if the average settled-minus-price gap isn't negative, or average P&amp;L per film is ≤ 0, retire that rule.</li>
-  <li><b>Solid read, after ~30 films</b> (about 14 months for B, two years for A): only consider real money if per-film P&amp;L is positive with a 95% range above zero.</li>
-  <li><b>Also track</b> per film the price paid vs. the price at Thursday 10 AM. If the market keeps moving our way by Thursday, the lead is real even when single outcomes are noisy.</li>
-  <li><b>Compare A and B on the same films.</b> If late reviews really matter, rule A's films should beat rule B's other films.</li>
+  <li><b>Primary test:</b> rule B, using only paper trades logged from December 21, 2026 onward. The measure is P&amp;L per film after the spread and Kalshi's fee (one No contract per 10–90¢ strike), with the standard error taken from the live films themselves.</li>
+  <li><b>Why stricter early:</b> each extra check adds a chance of a fluke. Resampling the 52 backtest films: with no real edge the plan approves 5% of the time; with an edge as large as 2025–26 it approves 81%; with half that, 35%. Decisions usually come at 76–88 films (about 2–2.5 years); approval at 30 films (about 10 months) needs a strong start.</li>
+  <li><b>Supporting evidence, not deciders:</b> the share of films settling below their Monday price (about 58 films for a clear read), the average score gap (about 71), the price move by Thursday 10 AM, and rule A films against rule B's other films. If they disagree with the P&amp;L, find out why before acting.</li>
+  <li><b>Rule A</b> is a subgroup of rule B, so it gets no separate decision; it's the comparison above.</li>
+  <li><b>Approve</b> means the small fixed stakes under <a href="#risk">Risk and position sizing</a>, not scaling up. <b>Changing a threshold</b> makes a new plan, judged only on films after the change.</li>
 </ul>
-<p class="small muted">These sample sizes are rough. Since 2025 the backtest edge is only a few cents a contract against film-to-film noise of ~10 points, so a clean read needs the full count.</p>
+<p class="small muted">The resampling assumes future weak films look like 2025–26 ones. If Kalshi's markets change (more films, tighter spreads), the timeline changes with them.</p>
 
 <h3 id="incremental">Using new data to look for other edges</h3>
 <p>Each release weekend adds 3–5 settled films with data we never had historically: <b>hourly RT, Metacritic and order books captured at the time</b>, with no look-ahead. That opens tests that can only be done going forward:</p>
