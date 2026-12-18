@@ -14,19 +14,19 @@ data/model/       modeling table and model results
 
 ## Backlog: data that might give an edge
 
-Pre-release facts (genre, rating, timing, cast) are already in the price
-(Step 5). An edge is more likely from information that reaches the price late,
+Pre-release facts (genre, rating, timing, cast) added nothing beyond the
+price in our tests (Step 5). An edge is more likely from information that reaches the price late,
 or from patterns where the market under-reacts.
 
 | # | Data | Why it could help | Cost / effort | Status |
 |---|---|---|---|---|
-| 1 | Kalshi individual trades and order book | Price moves from 14 to 7 days out tend to continue (under-reaction); trades show large orders and momentum in detail | Free, Kalshi API | **Trades: done, no edge** (Dec 16; `flow_analysis.py`). Following the flow loses money; no momentum. **Order books: collecting hourly** for the review-lag test |
+| 1 | Kalshi individual trades and order book | Price moves from 14 to 7 days out tend to continue (under-reaction); trades show large orders and momentum in detail | Free, Kalshi API | **Trades: done, no reliable edge found** (Dec 16; `flow_analysis.py`). Following the flow loses money; no momentum. **Order books: collecting hourly** for the review-lag test |
 | 2 | Review embargo and press-screening news | Studios hide weak films from critics; targets the "too optimistic about weak films a week out" lead | Free, trade press and critics' posts | **Historical: done** (Dec 16; `review_timing.py`). Late reviews = market too high a week out, gone by Wed. **Live log started**: `data/embargo/embargoes.csv` |
-| 3 | Polymarket Rotten Tomatoes markets | Same films, same 10 AM ET snapshot; price gaps between venues. Polymarket is "at least X" (60+ = Kalshi above 59); much smaller volume | Free public data; check whether you can trade there from the US | Done: Kalshi was right when they disagreed; no Kalshi edge. Polymarket international closed to US (Step 9) |
-| 4 | Release type and distributor | Biggest Friday misses were small/streaming releases | Free TMDB API key (you get it) | Done: TMDB carries information, but Kalshi already prices it; no edge (Step 10) |
-| 5 | Metacritic | Low early Metascore + healthy Tomatometer = mildly positive reviews that could tip rotten | Public pages, moderate effort | Done: no edge once look-ahead is removed; Thursday lead being collected live (Step 11) |
+| 3 | Polymarket Rotten Tomatoes markets | Same films, same 10 AM ET snapshot; price gaps between venues. Polymarket is "at least X" (60+ = Kalshi above 59); much smaller volume | Free public data; check whether you can trade there from the US | Done: Kalshi was usually right when they disagreed; no reliable Kalshi edge found. Polymarket international closed to US (Step 9) |
+| 4 | Release type and distributor | Biggest Friday misses were small/streaming releases | Free TMDB API key (you get it) | Done: TMDB carries information, but it added nothing beyond Kalshi's price in our tests (Step 10) |
+| 5 | Metacritic | Low early Metascore + healthy Tomatometer = mildly positive reviews that could tip rotten | Public pages, moderate effort | Done: no reliable edge once look-ahead is removed; Thursday lead being collected live (Step 11) |
 | 6 | First social reactions, Letterboxd | Reactions appear days before reviews | Hard: X API paid, Letterboxd has no API | Low priority |
-| – | Snapshots' average rating and Top Critics split | Average near 6/10 = many borderline reviews, score more likely to swing | Already collected | Average rating: tested with final values (Step 11), no signal. Top Critics split: test after a few release weeks |
+| – | Snapshots' average rating and Top Critics split | Average near 6/10 = many borderline reviews, score more likely to swing | Already collected | Average rating: tested with final values (Step 11), no signal found. Top Critics split: test after a few release weeks |
 
 ## Step 1: pull Kalshi data
 
@@ -157,7 +157,7 @@ are deliberately excluded: they come from after settlement.
 `first_model.py` predicts each film using only films that settled before it,
 so its results reflect what live trading would have seen.
 
-Findings so far (Dec 16, 2026): pre-release facts don't beat the market;
+Findings so far (Dec 16, 2026): pre-release facts didn't beat the market in our tests;
 the one lead is that a week out the market is too optimistic about films it
 already expects to be weak (implied < 60). Treat that as a hypothesis to
 track on new films, not a proven edge.
@@ -243,6 +243,8 @@ release week), and a verdict:
 - **watch**: same, but the window isn't open yet or the embargo is unknown.
 - **rules** column: `A` = SETUP (the locked rule A); `B` = expected < 60 with
   the window open, whatever the review timing (added December 17, 2026).
+  Rule B is the primary test; rule A is a subgroup of it, tracked to see whether
+  late reviews add anything. The two are never added together.
 
 **Why rule B (December 17, 2026 recheck, 63 weak films 2024-2026):** the
 late-review filter added nothing measurable. Weak films with early reviews
@@ -384,7 +386,7 @@ Each film's own TMDB rating and popularity are left out, because they come after
 ### What we found (Dec 2026, 222 settled films)
 
 - **The data does say something about the final score.** Festival films that were out 30+ days early scored about 15 points higher. A24 films scored about 17 points higher. A director's recent track record correlated about 0.24 with the score.
-- **Kalshi already prices it.** A week out, the only signals that cleared the chance threshold were "budget known" and "out 30+ days early". Neither survived a check that also controls for the price level and volume, and neither showed up in strike prices.
+- **In our tests it added nothing beyond Kalshi's price.** A week out, the only signals that cleared the chance threshold were "budget known" and "out 30+ days early". Neither survived a check that also controls for the price level and volume, and neither showed up in strike prices.
 - **The walk-forward model got no better.** Adding TMDB features made the average miss slightly worse at T-7d, Thursday and Friday. Strike pricing was also slightly worse, and the backtest intervals all include zero.
 - **Weak films:** nothing in TMDB reliably separates the weak films that fall further from the ones that don't.
 
@@ -413,7 +415,7 @@ Scripts aren't allowed to use Metacritic's search, so the page address is guesse
 - **Metacritic tracks RT closely.** The two correlate at 0.92.
 - **The market is closer to Monday's score than Metacritic's view is,** even from Thursday, and even on clean films. On Thursday the market misses by 3.2 points and Metacritic's view by 5.9.
 - **Thursday looked promising, but most of it is look-ahead.** When the market was 10+ points above Metacritic's view, RT fell about 2.8 points by Monday, and fading it made +$22. But most of that came from films whose Metacritic reviews weren't out yet on Thursday. A test with deliberately leaked scores produced the same pattern. On clean films only 3 qualified.
-- **From Friday on, there's no signal.** Fading the market on Saturday lost money.
+- **From Friday on, we found no signal.** Fading the market on Saturday lost money.
 - **The original version of the idea failed.** Films with a Metascore under 60 that the market expected to reach 70+ didn't fall; if anything they rose slightly.
 - **RT's own average rating** (final value) said nothing either.
 - **What's still open.** The Thursday version can only be tested cleanly with Metascores recorded at the time. The hourly loop now does that, but at 1-3 qualifying films a month it will take a while.

@@ -228,7 +228,7 @@
 <!-- ============================================================ 2 -->
 <h2 id="models"><span class="n">2</span>What we tested, and where we found an advantage</h2>
 <div class="callout">
-  <p><b>Short version:</b> the market already prices almost everything public. We tested eight ideas. Seven showed no edge once tested properly. One, <b>betting against films the market already sees as weak a week out</b>, is a lead, not a proven edge. It was found by looking at all films at once, so it's now being paper-traded on films that haven't happened yet.</p>
+  <p><b>Short version:</b> for everything we tested (pre-release facts, order flow, Polymarket, TMDB film details, Metacritic), the market's price already held the information. Seven of the eight ideas found no reliable edge in our tests. One, <b>betting against films the market already sees as weak a week out</b>, is a lead, not a proven edge. It was found by looking at all films at once, so it's now being paper-traded on films that haven't happened yet.</p>
 </div>
 
 <h3 id="baseline">First: how good is the market?</h3>
@@ -244,12 +244,12 @@
 <h3 id="tests">Every test, in order</h3>
 <table>
   <tr><th style="width:20%">Idea</th><th>What we did</th><th>Result</th><th style="width:11%">Verdict</th></tr>
-  <tr><td><b>1. Pre-release model</b></td><td>Walk-forward ridge regression on genre, rating, season and holidays, crowding, sequels, director/cast record, market features. It predicts the market's miss.</td><td>Average miss at T-7d went from 9.23 to 9.20 points; strike pricing and backtest not significant</td><td><span class="tag no">no edge</span></td></tr>
-  <tr><td><b>2. Order flow</b></td><td>All 1.85M trades: buying pressure, big trades, momentum. Follow-the-flow and fade-the-flow backtests.</td><td>Following the flow lost money (about −$31 to −$32 at T-7d); no momentum</td><td><span class="tag no">no edge</span></td></tr>
+  <tr><td><b>1. Pre-release model</b></td><td>Walk-forward ridge regression on genre, rating, season and holidays, crowding, sequels, director/cast record, market features. It predicts the market's miss.</td><td>Average miss at T-7d went from 9.23 to 9.20 points; strike pricing and backtest not significant</td><td><span class="tag no">no edge found</span></td></tr>
+  <tr><td><b>2. Order flow</b></td><td>All 1.85M trades: buying pressure, big trades, momentum. Follow-the-flow and fade-the-flow backtests.</td><td>Following the flow lost money (about −$31 to −$32 at T-7d); no momentum</td><td><span class="tag no">no edge found</span></td></tr>
   <tr><td><b>3. Review timing</b></td><td>Inferred when reviews arrived (the hour the market's uncertainty collapsed), plus a live embargo log</td><td>Films the market expects under 60 a week out settle about 4.5 points below that price (median, 63 films). Late reviews looked like the key at first but add nothing measurable.</td><td><span class="tag lead">the lead</span></td></tr>
-  <tr><td><b>4. Polymarket</b></td><td>121 films where both venues read RT the same morning; compared prices strike by strike</td><td>When they disagreed by 5¢+, the outcome landed on Polymarket's side only 7–35% of the time. Polymarket moved ~9¢ toward Kalshi within 6h; Kalshi barely moved. Following Polymarket on Kalshi lost money.</td><td><span class="tag no">no edge</span></td></tr>
-  <tr><td><b>5. TMDB facts</b></td><td>34 features (budget, franchise, studio, keywords, festival release, director/writer/cast record) vs. the market's miss; walk-forward with and without</td><td>They do predict the score (festival films +15, A24 +17, director record r≈0.24), but the market already prices them. Adding them made the model slightly worse.</td><td><span class="tag no">no edge</span></td></tr>
-  <tr><td><b>6. Metacritic</b></td><td>217 films: is the market too high when the Metascore is low but the Tomatometer is healthy?</td><td>Metascore tracks RT at 0.92 correlation, but the market was closer to Monday's score. The Thursday signal was mostly look-ahead (a deliberately leaked test reproduced it). Nothing from Friday on.</td><td><span class="tag no">no edge</span></td></tr>
+  <tr><td><b>4. Polymarket</b></td><td>121 films where both venues read RT the same morning; compared prices strike by strike</td><td>When they disagreed by 5¢+, the outcome landed on Polymarket's side only 7–35% of the time. Polymarket moved ~9¢ toward Kalshi within 6h; Kalshi barely moved. Following Polymarket on Kalshi lost money.</td><td><span class="tag no">no edge found</span></td></tr>
+  <tr><td><b>5. TMDB facts</b></td><td>34 features (budget, franchise, studio, keywords, festival release, director/writer/cast record) vs. the market's miss; walk-forward with and without</td><td>They do predict the score (festival films +15, A24 +17, director record r≈0.24), but the market already prices them. Adding them made the model slightly worse.</td><td><span class="tag no">no edge found</span></td></tr>
+  <tr><td><b>6. Metacritic</b></td><td>217 films: is the market too high when the Metascore is low but the Tomatometer is healthy?</td><td>Metascore tracks RT at 0.92 correlation, but the market was closer to Monday's score. The Thursday signal was mostly look-ahead (a deliberately leaked test reproduced it). Nothing from Friday on.</td><td><span class="tag no">no edge found</span></td></tr>
   <tr><td><b>7. Speed</b> (does Kalshi lag the RT page?)</td><td>Past RT readings from the Wayback Machine vs. Kalshi's price at the same moment; an "RT right now" model</td><td><b>Partial (33 films, 13 tested):</b> the market priced strikes better at every horizon. When they disagreed, Kalshi drifted 2–3¢ toward the model but the outcome sided with the model only 35–37% of the time. Trading came out about even.</td><td><span class="tag info">partial: no edge yet</span></td></tr>
   <tr><td><b>8. Venue arbitrage</b> (other direction)</td><td>Buy on Polymarket toward Kalshi's price</td><td>+22¢ per contract on paper, but Polymarket's history has no bid/ask, and its international exchange is closed to US users</td><td><span class="tag no">not usable</span></td></tr>
 </table>
@@ -294,7 +294,7 @@
 <h3 id="outliers">Is it just a few big misses? No.</h3>
 <ul>
   <li><b>The middle moves too.</b> Across the 63 weak films the average gap is −5.4 and the median −4.5. Trimming the most extreme 20% at each end gives −5.6. Even dropping the five biggest drops leaves −3.4.</li>
-  <li><b>It's about direction, not size alone.</b> 44 weak films settled lower and 19 higher (a split this lopsided happens by chance about 2 times in 1,000). Films that weren't weak split evenly: 72 lower, 83 higher.</li>
+  <li><b>It's about direction, not size alone.</b> 44 weak films settled lower and 19 higher (if these films were a random pick, a split this lopsided would happen by chance about 2 times in 1,000; but the group was found after trying many ideas, cut-offs and timings, so the real chance of a fluke is higher). Films that weren't weak split evenly: 72 lower, 83 higher.</li>
   <li><b>The trade profit is concentrated, but the typical film still made money.</b> The ten best films produced 80% of the net profit, which is normal when a collapse pays out on every strike. The median film still made +$0.63, and 41 of 62 were profitable.</li>
 </ul>
 <div class="fig">
@@ -341,9 +341,9 @@
 <h2 id="plan"><span class="n">3</span>Testing the lead over time, and finding new ones</h2>
 
 <h3 id="rule">The fixed test plan: rules A and B</h3>
-<p>We've tried many ideas on the same 222 films, and some will look good by chance. The defense is to <b>write the rule down before the data arrives and not change it mid-test</b>. Any tweak becomes a new lettered rule (C, D, …) with its own count. Rules A and B run side by side; neither changes the other.</p>
+<p>We've tried many ideas on the same 222 films, and some will look good by chance. The defense is to <b>write the rule down before the data arrives and not change it mid-test</b>. Any tweak becomes a new lettered rule (C, D, …) with its own count. <b>Rule B is the primary test.</b> Rule A is a subgroup of it (every rule A film is also a rule B film), tracked only to see whether late reviews add anything. Neither changes the other, and their results are never added together.</p>
 <table>
-  <tr><th style="width:18%">Part of the rule</th><th style="width:41%">Rule A (locked December 2026)</th><th style="width:41%">Rule B (added December 17, 2026)</th></tr>
+  <tr><th style="width:18%">Part of the rule</th><th style="width:41%">Rule A: secondary, a subgroup of B (locked December 2026)</th><th style="width:41%">Rule B: primary (added December 17, 2026)</th></tr>
   <tr><td>When</td><td colspan="2">Monday, 10 AM ET (9 AM CT): the Monday watchlist job, started by cron-job.org</td></tr>
   <tr><td>Which films</td><td>Kalshi settles them the following Monday, <b>and</b> the market's expected score is under 60, <b>and</b> the review embargo is after Wednesday 10 AM ET or hasn't been announced</td><td>Kalshi settles them the following Monday, <b>and</b> the market's expected score is under 60. Review timing is ignored.</td></tr>
   <tr><td>What to buy</td><td colspan="2">One No contract on every strike priced 10–90¢, at the price offered (No cost = 1 − Yes bid)</td></tr>
@@ -352,6 +352,7 @@
   <tr><td>Count by</td><td colspan="2"><b>Film, not contract.</b> Strikes on one film win or lose together, so a film is one observation.</td></tr>
   <tr><td>How often (history)</td><td>44 films in ~33 months: about one every three weeks</td><td>63 films in ~33 months: about one every two weeks</td></tr>
   <tr><td>Backtest</td><td>Average gap −6.2; +$0.51 per film</td><td>Average gap −5.4; +$0.60 per film</td></tr>
+  <tr><td>Comparing them</td><td colspan="2">On films both rules pick, the results are identical, so comparing these two averages mostly compares different films. The useful comparison is rule A's films against rule B's <i>other</i> films.</td></tr>
 </table>
 <h3 id="decide">Decision plan: how many films before it means anything</h3>
 <p>Written December 18, 2026, before any live results. Since 2025 the rule B backtest made <b>+$0.48 per film</b> (52 films), but results vary by about <b>$2 from film to film</b>. At that size, 30 films still leaves a 95% range of about −$0.23 to +$1.19, and an 80% chance of detecting the edge takes about 105–133 films: 3–3.5 years at 2026's pace of about 36 weak films a year (10 in 2024, 17 in 2025). So the decision rule is fixed now.</p>
@@ -403,9 +404,9 @@
   <li>Write the rule down.</li>
   <li>Test it on history if the data allows (walk-forward, by film).</li>
   <li>If promising, add it to the paper-trade log as its own lettered rule (C, D, …).</li>
-  <li>Judge it only on films after the date you wrote it down.</li>
+  <li>Judge it only on films that settle after the date you wrote it down; films used to build or tune it can never count toward its test.</li>
 </ol>
-<p><b>Keep a holdout:</b> re-run the walk-forward models once a quarter on the growing set, but count only films settled after December 2026 as the test.</p>
+<p><b>Keep a holdout:</b> re-run the walk-forward models once a quarter on the growing set. Films settled after December 2026 are the test for the rules written down by then. Once a quarter's films are used to build or tune a new rule, they become that rule's development data, and its test starts with the films after it.</p>
 
 <!-- ============================================================ 4 -->
 <h2 id="dbt"><span class="n">4</span>Data setup: GitHub Actions → Snowflake → dbt</h2>
