@@ -71,6 +71,7 @@ TABLES = {
     "PAPER_TRADES": ["watchlist/paper_trades.csv"],
     "SIZING_FILMS": ["watchlist/sizing_films.csv"],
     "SIZING_BETS": ["watchlist/sizing_bets.csv"],
+    "PAPER_DECISIONS": ["watchlist/decisions.csv"],
 }
 
 
@@ -78,11 +79,11 @@ TABLES = {
 EMPTY_TABLE_HEADERS = {
     "PAPER_TRADES": ("checked_utc,rule,event_ticker,movie,verdict,ticker,strike,yes_bid,yes_ask,no_cost,fee,"
                      "p_no_market,p_no_if_history,edge_if_history,expected_at_check,settles_et,"
-                     "book_utc,book_yes_bid,book_bid_size,book_bid_depth_5c,"
+                     "book_utc,book_yes_bid,book_bid_size,book_bid_depth_5c,code_version,"
                      "side,result,pnl").split(","),
     "SIZING_FILMS": ("run_utc,event_ticker,movie,close_time,hours_left,market_mean,weak,shift,shift_sd,"
                      "n_history,model_mean,budget,kelly,spend,exp_profit,p_loss,worst_case,decision,reason,"
-                     "book_utc").split(","),
+                     "book_utc,code_version").split(","),
     "SIZING_BETS": ("run_utc,event_ticker,movie,ticker,strike,side,contracts,avg_price,limit_price,cost,"
                     "p_win_model,p_win_market,exp_profit,book_utc").split(","),
     "MC_SNAPSHOTS": ("fetched_utc,event_ticker,movie,mc_url,settle_time,hours_to_settle,metascore,mc_reviews,"

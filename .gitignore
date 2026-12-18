@@ -26,6 +26,8 @@ data/watchlist/*
 !data/watchlist/paper_trades.csv
 !data/watchlist/sizing_films.csv
 !data/watchlist/sizing_bets.csv
+!data/watchlist/decisions.csv
+!data/watchlist/inputs/
 !data/model/
 data/model/*
 !data/model/sizing_history.csv

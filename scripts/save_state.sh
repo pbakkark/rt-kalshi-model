@@ -8,7 +8,8 @@ git config user.name "rt-bot"
 git config user.email "rt-bot@users.noreply.github.com"
 for f in data/rt/urls.csv data/rt/films.csv data/mc/urls.csv data/mc/films.csv data/mc/reviews.csv \
          data/tmdb/ids.csv data/embargo/embargoes.csv data/watchlist/paper_trades.csv \
-         data/watchlist/sizing_films.csv data/watchlist/sizing_bets.csv data/model/sizing_history.csv; do
+         data/watchlist/sizing_films.csv data/watchlist/sizing_bets.csv data/model/sizing_history.csv \
+         data/watchlist/decisions.csv data/watchlist/inputs/*.json; do
   if [ -f "$f" ]; then git add -f "$f"; fi
 done
 if git diff --cached --quiet; then

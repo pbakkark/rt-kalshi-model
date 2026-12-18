@@ -75,7 +75,7 @@ from scipy.optimize import minimize
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kalshi_pull import to_ts  # noqa: E402
-from watchlist import ET, K, OUT, fee, implied, read_csv, settle_ts  # noqa: E402
+from watchlist import ET, K, OUT, SESSION_H, code_version, fee, implied, read_csv, settle_ts  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 HISTORY = ROOT / "data" / "model" / "sizing_history.csv"
@@ -96,7 +96,8 @@ GH_X, GH_W = np.polynomial.hermite.hermgauss(9)
 
 FILM_FIELDS = ["run_utc", "event_ticker", "movie", "close_time", "hours_left", "market_mean",
                "weak", "shift", "shift_sd", "n_history", "model_mean", "budget", "kelly",
-               "spend", "exp_profit", "p_loss", "worst_case", "decision", "reason", "book_utc"]
+               "spend", "exp_profit", "p_loss", "worst_case", "decision", "reason", "book_utc",
+               "code_version"]
 BET_FIELDS = ["run_utc", "event_ticker", "movie", "ticker", "strike", "side", "contracts",
               "avg_price", "limit_price", "cost", "p_win_model", "p_win_market", "exp_profit",
               "book_utc"]
@@ -486,9 +487,21 @@ def run_live(args):
         print("Too close to settlement to size (the historical gap is gone by Thursday of release week): "
               + ", ".join(f"{f['movie']} ({f['hours_left'] / 24:.1f} days)" for f in near))
     if args.log:
-        append(FILMS_LOG, film_rows, FILM_FIELDS)
-        append(BETS_LOG, bet_rows, BET_FIELDS)
-        print(f"Logged {len(film_rows)} films and {len(bet_rows)} purchases to {FILMS_LOG.parent}")
+        # One logged decision per film, made in the Monday session (9 AM-2 PM ET, a week out):
+        # retries and manual runs can't add a second one.
+        done = {r["event_ticker"] for r in read_csv(FILMS_LOG)
+                if SESSION_H[0] <= (fnum(r.get("hours_left")) or 0) <= SESSION_H[1]}
+        keep = [r for r in film_rows if SESSION_H[0] <= r["hours_left"] <= SESSION_H[1]
+                and r["event_ticker"] not in done]
+        ids = {r["event_ticker"] for r in keep}
+        cv = code_version()
+        append(FILMS_LOG, [{**r, "code_version": cv} for r in keep], FILM_FIELDS)
+        append(BETS_LOG, [b for b in bet_rows if b["event_ticker"] in ids], BET_FIELDS)
+        skipped = [r["movie"] for r in film_rows if r["event_ticker"] not in ids]
+        print(f"Logged {len(keep)} films and {sum(b['event_ticker'] in ids for b in bet_rows)} purchases "
+              f"to {FILMS_LOG.parent}"
+              + (f"; not logged (already decided, or not the Monday session): {', '.join(skipped)}"
+                 if skipped else ""))
 
 
 # --------------------------------------------------------------------------

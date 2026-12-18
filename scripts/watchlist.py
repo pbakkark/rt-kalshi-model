@@ -45,8 +45,11 @@ import argparse
 import csv
 import json
 import math
+import os
 import re
+import subprocess
 import sys
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -66,6 +69,13 @@ WINDOW_OPENS_H = 8 * 24    # look from ~8 days out ...
 HISTORY_SHIFT = {"A": 6.0,    # weak + late films settled ~6 pts below the week-out price
                  "B": 4.5}   # all weak films: median ~4.5 pts below (a rough guide only)
 PRICE_MIN, PRICE_MAX = 0.10, 0.90
+SESSION_H = (164, 169)     # paper trades only in the Monday session: 9 AM-2 PM ET, a week out
+BOOK_FRESH_MIN = 30        # an order book older than this isn't used to check the size on offer
+DECISIONS = OUT / "decisions.csv"
+INPUTS = OUT / "inputs"
+DECISION_FIELDS = ["checked_utc", "code_version", "event_ticker", "movie", "settles_et", "hours_left",
+                   "expected", "weak", "embargo", "window", "verdict", "rules", "recorded_a", "recorded_b",
+                   "decision", "reason", "skipped_strikes", "rt_snapshot_utc", "inputs_file"]
 
 try:
     from zoneinfo import ZoneInfo
@@ -78,6 +88,18 @@ def fee(p):
     # Kalshi taker fee for one contract: 0.07 x P x (1 - P), rounded up to $0.0001
     # (fee schedule effective July 7, 2026; RT markets use the standard multiplier of 1)
     return math.ceil(round(0.07 * p * (1 - p) * 10000, 6)) / 10000
+
+
+def code_version():
+    """The commit this run used: GitHub sets GITHUB_SHA; on the Mac ask git."""
+    if os.environ.get("GITHUB_SHA"):
+        return os.environ["GITHUB_SHA"][:7]
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                             text=True, timeout=5).stdout.strip()
+        return out or "unknown"
+    except Exception:
+        return "unknown"
 
 
 def latest_books():
@@ -245,6 +267,128 @@ def embargo_status(row, rt_row, settle):
 
 
 # --------------------------------------------------------------------------
+# Recording paper trades: one decision per rule per film, Monday session only
+# --------------------------------------------------------------------------
+
+def append_rows(path, rows, fields):
+    if not rows:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists()
+    with open(path, "a", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        w.writerows(rows)
+
+
+def book_check(bk, now):
+    """'' if the strike can be recorded, else why not. Only a fresh book can rule a strike out."""
+    if not bk or not bk.get("fetched_utc"):
+        return ""
+    try:
+        age = (now - datetime.fromisoformat(bk["fetched_utc"])).total_seconds() / 60
+        size = float(bk.get("yes_bid_size") or 0)
+    except ValueError:
+        return ""
+    if age <= BOOK_FRESH_MIN and size < 1:
+        return "nothing on offer at the No price"
+    return ""
+
+
+def record_paper(now, rows, candidates, film_inputs, skipped, books, cv, offline):
+    """Record rule A/B paper trades for films in the Monday session, once per rule per film,
+    log every film's decision (and why not) in decisions.csv, and save the inputs used."""
+    if offline:
+        print("\nPaper trades need live Kalshi prices: nothing recorded with --offline.")
+        return
+    session = [r for r in rows if SESSION_H[0] <= film_inputs[r["event_ticker"]]["hours_left"] <= SESSION_H[1]]
+    if not session:
+        print("\nNot the Monday session (9 AM-2 PM ET, a week before settlement): "
+              "no paper trades or decisions recorded.")
+        return
+    log = OUT / "paper_trades.csv"
+    old = read_csv(log)
+    decided = {}
+    for r in old:
+        decided.setdefault((r.get("rule") or "A", r["event_ticker"]), r["checked_utc"])
+    stamp = now.astimezone(ET).strftime("%Y-%m-%d_%H%M%S")
+    inputs_file = f"inputs/{stamp}_ET.json"
+    trades, decisions, saved = [], [], []
+    for row in session:
+        et = row["event_ticker"]
+        rules = [x for x in row["rules"].split("+") if x]
+        reasons, recorded = [], {"A": 0, "B": 0}
+        if not row["weak"]:
+            reasons.append(f"not weak (expected {row['expected']})")
+        elif not rules:
+            reasons.append(f"buying window {row['window']}")
+        if row["weak"] and "A" not in rules and rules:
+            reasons.append(f"rule A: reviews not late ({row['embargo']})")
+        strikes_ok = []
+        for c in (c for c in candidates if c["event_ticker"] == et):
+            why = book_check(books.get(c["ticker"]), now)
+            if why:
+                skipped[et].append(f">{c['strike']:g} {why}")
+            else:
+                strikes_ok.append(c)
+        for rule in rules:
+            if (rule, et) in decided:
+                reasons.append(f"rule {rule} already decided at {decided[(rule, et)][:16]} UTC")
+                continue
+            if not strikes_ok:
+                reasons.append(f"rule {rule}: no strike priced 10-90c with size on offer")
+                continue
+            for c in strikes_ok:
+                p_no_hist = c["_p_hist"][rule]
+                t = {k: v for k, v in c.items() if k not in ("rules", "_p_hist")}
+                t.update(rule=rule, p_no_if_history=p_no_hist,
+                         edge_if_history=round(p_no_hist - c["no_cost"] - c["fee"], 3))
+                trades.append(t)
+                recorded[rule] += 1
+        stale = [c["ticker"] for c in strikes_ok if not books.get(c["ticker"])]
+        if stale and any(recorded.values()):
+            reasons.append(f"no order book for {len(stale)} strike(s); size not checked")
+        decision = "traded" if any(recorded.values()) else "no trade"
+        decisions.append({**{k: row[k] for k in ("checked_utc", "event_ticker", "movie", "settles_et",
+                                                  "expected", "weak", "embargo", "window", "verdict", "rules")},
+                          "code_version": cv, "hours_left": film_inputs[et]["hours_left"],
+                          "recorded_a": recorded["A"], "recorded_b": recorded["B"], "decision": decision,
+                          "reason": "; ".join(reasons), "skipped_strikes": "; ".join(skipped.get(et, [])),
+                          "rt_snapshot_utc": film_inputs[et]["rt_snapshot"].get("fetched_utc") or "",
+                          "inputs_file": inputs_file})
+        tickers = [q[3] for q in film_inputs[et]["quotes"]]
+        saved.append({**film_inputs[et], "decision": decisions[-1],
+                      "order_books": {tk: {k: books[tk].get(k) for k in ("fetched_utc", "yes_bid", "yes_ask",
+                                                                       "yes_bid_size", "yes_levels", "no_levels")}
+                                      for tk in tickers if tk in books}})
+
+    if trades:
+        fields = ["checked_utc", "rule"] + [k for k in trades[0] if k not in ("checked_utc", "rule")] \
+            + ["side", "result", "pnl"]
+        if old and set(fields) - set(old[0]):    # log written with fewer columns: rewrite its header
+            with open(log, "w", newline="", encoding="utf-8") as fh:
+                w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+                w.writeheader()
+                w.writerows({**r, "rule": r.get("rule") or "A"} for r in old)  # pre-rule-B rows are A
+        append_rows(log, [{**t, "side": "NO", "result": "", "pnl": ""} for t in trades], fields)
+    append_rows(DECISIONS, decisions, DECISION_FIELDS)
+    INPUTS.mkdir(parents=True, exist_ok=True)
+    with open(OUT / inputs_file, "w", encoding="utf-8") as fh:
+        json.dump({"checked_utc": now.isoformat(timespec="seconds"), "code_version": cv,
+                   "settings": {"weak_below": WEAK_BELOW, "price_range": [PRICE_MIN, PRICE_MAX],
+                                "session_hours_before_settle": list(SESSION_H),
+                                "late_cutoff_hours": LATE_CUTOFF_H, "history_shift": HISTORY_SHIFT,
+                                "fee": "0.07 x P x (1 - P), rounded up to $0.0001"},
+                   "films": saved}, fh, default=str)
+    n_a = sum(t["rule"] == "A" for t in trades)
+    print(f"\nRecorded {len(trades)} paper trades (rule A: {n_a}, rule B: {len(trades) - n_a}) in {log}")
+    for d in decisions:
+        print(f"  {d['movie'][:28]:<29}{d['decision']:<10}{d['reason'][:90]}")
+    print(f"Decisions in {DECISIONS}; inputs saved to {OUT / inputs_file}")
+
+
+# --------------------------------------------------------------------------
 # Main
 # --------------------------------------------------------------------------
 
@@ -263,6 +407,9 @@ def main():
 
     rows, candidates = [], []
     books = latest_books()
+    cv = code_version()
+    skipped = defaultdict(list)          # event_ticker -> strikes left out and why
+    film_inputs = {}                     # event_ticker -> everything the decision used
     for f in films:
         ms = [m for m in f["markets"] if (m.get("strike_type") or "greater") == "greater"
               and m.get("floor_strike") not in (None, "")]
@@ -275,7 +422,8 @@ def main():
         quotes = []
         for m in ms:
             b, a = price(m, "yes_bid"), price(m, "yes_ask")
-            if b is None or a is None or a < b:
+            if b is None or a is None or a < b or not (0 < b < 1) or not (0 < a < 1):
+                skipped[f["event_ticker"]].append(f">{float(m['floor_strike']):g} no valid bid/ask")
                 continue
             quotes.append((float(m["floor_strike"]), b, a, m["ticker"]))
         if len(quotes) < 2:
@@ -307,11 +455,21 @@ def main():
                "range_80": f"{imp['p10']}-{imp['p90']}", "weak": int(weak), "embargo": e_label,
                "window": window, "verdict": verdict, "rules": "+".join(rules), "note": e_note}
         rows.append(row)
+        rt_row = rt.get(f["event_ticker"]) or {}
+        film_inputs[f["event_ticker"]] = {
+            "event_ticker": f["event_ticker"], "movie": f["movie"],
+            "settle_utc": datetime.fromtimestamp(settle, timezone.utc).isoformat(),
+            "hours_left": round(hours_left, 2), "quotes": [list(q) for q in sorted(quotes)],
+            "implied": imp, "weak": weak, "window": window, "verdict": verdict, "rules": rules,
+            "embargo": {"label": e_label, "late": late, "note": e_note, "log_row": e_row},
+            "rt_snapshot": {k: rt_row.get(k) for k in ("fetched_utc", "critics_pct", "critics_fresh",
+                                                      "critics_rotten", "critics_reviews")}}
         if verdict in ("SETUP", "watch") or rules:
             main_rule = "A" if "A" in rules or not rules else "B"
             for strike, b, a, tk in sorted(quotes):
                 mid = (b + a) / 2
                 if not (PRICE_MIN <= mid <= PRICE_MAX):
+                    skipped[f["event_ticker"]].append(f">{strike:g} mid {mid:.2f} outside 10-90c")
                     continue
                 no_cost = 1 - b
                 p_hist = {k: round(1 - S(strike + v), 3) for k, v in HISTORY_SHIFT.items()}
@@ -327,7 +485,7 @@ def main():
                     "expected_at_check": imp["mean"], "settles_et": row["settles_et"],
                     "book_utc": bk.get("fetched_utc", ""), "book_yes_bid": bk.get("yes_bid", ""),
                     "book_bid_size": bk.get("yes_bid_size", ""),
-                    "book_bid_depth_5c": bk.get("yes_depth_5c", ""),
+                    "book_bid_depth_5c": bk.get("yes_depth_5c", ""), "code_version": cv,
                     "rules": "+".join(rules), "_p_hist": p_hist})
 
     rows.sort(key=lambda r: r["days_left"])
@@ -372,40 +530,7 @@ def main():
     print(f"\nSaved {day_file}")
 
     if args.paper:
-        trades = []
-        for c in candidates:
-            for rule in filter(None, c["rules"].split("+")):
-                p_no_hist = c["_p_hist"][rule]
-                t = {k: v for k, v in c.items() if k not in ("rules", "_p_hist")}
-                t.update(rule=rule, p_no_if_history=p_no_hist,
-                         edge_if_history=round(p_no_hist - c["no_cost"] - c["fee"], 3))
-                trades.append(t)
-        if not trades:
-            print("No rule A or B strikes to paper-trade (watch-only films are not recorded).")
-            return
-        log = OUT / "paper_trades.csv"
-        fields = ["checked_utc", "rule"] + [k for k in trades[0] if k not in ("checked_utc", "rule")] \
-            + ["side", "result", "pnl"]
-        old = read_csv(log)
-        if old and set(fields) - set(old[0]):    # log written with fewer columns: rewrite its header
-            with open(log, "w", newline="", encoding="utf-8") as fh:
-                w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
-                w.writeheader()
-                w.writerows({**r, "rule": r.get("rule") or "A"} for r in old)  # pre-rule-B rows are A
-            old = read_csv(log)
-        existing = {(r.get("rule", "A"), r["ticker"], r["checked_utc"][:10]) for r in old}
-        new = [t for t in trades if (t["rule"], t["ticker"], t["checked_utc"][:10]) not in existing]
-        write_header = not log.exists()
-        with open(log, "a", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
-            if write_header:
-                w.writeheader()
-            for t in new:
-                w.writerow({**t, "side": "NO", "result": "", "pnl": ""})
-        n1 = sum(t["rule"] == "A" for t in new)
-        print(f"Recorded {len(new)} paper trades in {log} (rule A: {n1}, rule B: {len(new) - n1}; "
-              f"{len(trades) - len(new)} already recorded today).")
-
+        record_paper(now, rows, candidates, film_inputs, skipped, books, cv, args.offline)
 
 if __name__ == "__main__":
     main()

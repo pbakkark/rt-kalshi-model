@@ -22,7 +22,8 @@ select
     try_to_double(worst_case)                  as worst_case,
     decision,
     nullif(reason, '')                         as reason,
-    {{ to_ts('book_utc') }}                    as book_at
+    {{ to_ts('book_utc') }}                    as book_at,
+    code_version                               -- git commit the decision ran on
 from {{ source('raw', 'sizing_films') }}
 where event_ticker is not null and run_utc is not null
 {{ latest('event_ticker, run_utc') }}

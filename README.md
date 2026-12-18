@@ -283,6 +283,16 @@ Each paper trade also records the order book taken just before it (`book_bid_siz
 contracts on offer at the No price; `book_bid_depth_5c`: within 5¢ of it), so fills
 can be judged later. The fee is Kalshi's 0.07 × P × (1 − P), rounded up to $0.0001.
 
+**Safeguards (December 18, 2026).** `--paper` records only in the Monday session
+(9 AM–2 PM ET, a week before settlement) and only once per rule per film, so a
+retry or a later manual run can't add strikes; nothing is recorded with
+`--offline`. A strike is skipped if a fresh order book shows nothing on offer at
+the No price. Every film in the session gets a row in `data/watchlist/decisions.csv`
+(traded or not, why, and which strikes were left out), and the exact inputs
+(quotes, order books, RT snapshot, embargo row, settings, git commit) are saved to
+`data/watchlist/inputs/<date>_<time>_ET.json`, so any decision can be re-checked
+later. Paper trades and decisions carry the `code_version` they ran on.
+
 Keep `data/embargo/embargoes.csv` current before running: add the
 announced embargo date (`review_embargo_et`, ET, e.g. `2026-12-23 15:00`, or
 just the date) as soon as it's reported.
@@ -479,6 +489,7 @@ GitHub's API, the same as `gh workflow run`. Those runs start within about a min
 - **Request:** `https://api.github.com/repos/pbakkark/rt-kalshi-model` plus the ending above; method POST; body `{"ref":"main"}`; headers `Authorization: Bearer <token>` and `Accept: application/vnd.github+json`. A 204 response means GitHub accepted it.
 - **Token:** a fine-grained GitHub token with Actions read and write on this repo only, kept only in cron-job.org. When it expires, GitHub refuses the calls and cron-job.org emails about the failed request: make a new token and paste it into every job.
 - **No backup schedule:** only the weekly job still runs on GitHub's own schedule. If cron-job.org stops (for example when the token expires), nothing runs until it's fixed; start runs by hand with `gh workflow run hourly.yml` (or `daily.yml`). For Monday: if no Monday run has started by about 10:05 ET, run `gh workflow run monday.yml`.
+- **Alerts:** on Mondays from 11 AM to 2 PM ET the hourly job fails (so GitHub emails you) if no Monday watchlist run has succeeded in the last 6 hours. The daily job fails if no live RT snapshot has arrived in 6 hours while a film is within a week of settling.
 - **Never use cron-job.org's test run on the Monday job:** it runs the real watchlist and records paper trades.
 - **API version:** the calls use GitHub's API version 2022-11-28, which GitHub plans to retire on March 10, 2028. Check the jobs before then.
 
@@ -517,8 +528,8 @@ python3 scripts/sizing.py --backtest    walk-forward test on past films
 ```
 
 Needs numpy and scipy (`python3 -m pip install --user numpy scipy`). The Monday job
-runs it right after the watchlist, adds it to the email and logs every
-recommendation (`--log`).
+runs it right after the watchlist, adds it to the email and logs its
+recommendation (`--log`): once per film, and only in the Monday session.
 
 How it decides:
 - **Market view:** each strike's mid price gives the market's full distribution for the final score.

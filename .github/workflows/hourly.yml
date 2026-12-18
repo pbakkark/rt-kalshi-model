@@ -14,6 +14,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read          # to check that Monday's watchlist ran
 
 env:
   SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
@@ -46,3 +47,23 @@ jobs:
       - name: Save reference files
         if: always()
         run: bash scripts/save_state.sh hourly
+      - name: Did Monday's watchlist run? (Mondays 11 AM-2 PM ET)
+        # Fails this run, so GitHub emails you, if no Monday watchlist run has
+        # succeeded in the last 6 hours. Doesn't need the code, so it runs even
+        # if an earlier step failed.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ "$(TZ=America/New_York date +%u)" = "1" ] || exit 0
+          h=$(TZ=America/New_York date +%-H)
+          { [ "$h" -ge 11 ] && [ "$h" -le 14 ]; } || exit 0
+          n=$(gh run list --workflow monday.yml --status success --limit 10 --json createdAt \
+                -q '[.[] | select(now - (.createdAt | fromdateiso8601) < 21600)] | length') \
+            || { echo "::warning::Couldn't check Monday's watchlist run."; exit 0; }
+          if [ "${n:-0}" -eq 0 ]; then
+            echo "::error::No successful Monday watchlist run in the last 6 hours. Start it: gh workflow run monday.yml"
+            exit 1
+          fi
+          echo "Monday watchlist ran ($n successful run(s) in the last 6 hours)."

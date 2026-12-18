@@ -79,7 +79,7 @@ jobs:
         if: always() && steps.clock.outputs.go == 'yes'
         run: >
           python scripts/warehouse.py upload --label monday --tables
-          WATCHLIST PAPER_TRADES SIZING_FILMS SIZING_BETS RT_SNAPSHOTS MC_SNAPSHOTS KALSHI_ORDERBOOKS
+          WATCHLIST PAPER_TRADES PAPER_DECISIONS SIZING_FILMS SIZING_BETS RT_SNAPSHOTS MC_SNAPSHOTS KALSHI_ORDERBOOKS
       - name: Save reference files
         if: always() && steps.clock.outputs.go == 'yes'
         run: bash scripts/save_state.sh monday

@@ -20,7 +20,8 @@ select
     {{ to_ts('book_utc') }}                    as book_at,
     try_to_double(book_yes_bid)                as book_yes_bid,
     try_to_double(book_bid_size)               as book_bid_size,
-    try_to_double(book_bid_depth_5c)           as book_bid_depth_5c
+    try_to_double(book_bid_depth_5c)           as book_bid_depth_5c,
+    code_version                               -- git commit the decision ran on
 from {{ source('raw', 'paper_trades') }}
 where ticker is not null
 {{ latest("coalesce(rule, 'A'), ticker, left(checked_utc, 10)") }}
