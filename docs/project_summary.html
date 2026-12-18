@@ -427,12 +427,12 @@
 <h3 id="jobs">Scheduled jobs (<code>.github/workflows/</code>; times are UTC)</h3>
 <table>
   <tr><th>Job</th><th>When</th><th>What it does</th></tr>
-  <tr><td>Hourly snapshot</td><td>:07 every hour (started by cron-job.org; GitHub's schedule as backup)</td><td>Refreshes open Kalshi films. Snapshots RT, Metacritic and the Kalshi order book for films settling within 8 days (others every 6h). Uploads the new rows to the stage and commits the small reference files back to the repo.</td></tr>
-  <tr><td>Daily load and dbt</td><td>11:13 (≈5 AM CT)</td><td>Refreshes Kalshi's film list, uploads the reference tables, <code>COPY</code>s every new staged file into RAW, then <code>dbt build</code> and a freshness check</td></tr>
+  <tr><td>Hourly snapshot</td><td>:07 every hour (started by cron-job.org)</td><td>Refreshes open Kalshi films. Snapshots RT, Metacritic and the Kalshi order book for films settling within 8 days (others every 6h). Uploads the new rows to the stage and commits the small reference files back to the repo.</td></tr>
+  <tr><td>Daily load and dbt</td><td>5:13 AM CT (started by cron-job.org)</td><td>Refreshes Kalshi's film list, uploads the reference tables, <code>COPY</code>s every new staged file into RAW, then <code>dbt build</code> and a freshness check</td></tr>
   <tr><td>Weekly rebuild</td><td>Tuesday 11:41</td><td>Price history and trades for films settled in the last 10 days; RT, TMDB and Metacritic details for new films; upload, load, dbt</td></tr>
   <tr><td>Monday watchlist</td><td>Monday 10 AM ET (started by cron-job.org only)</td><td>Snapshots open films, runs the watchlist, logs paper trades, emails the result</td></tr>
 </table>
-<p>GitHub's own scheduler skipped most hourly runs on the first day (it ran 1 of the first 9), so a free cron-job.org account starts the hourly and Monday jobs by calling GitHub's API, the same as <code>gh workflow run</code>. Those runs start within about a minute. <code>hourly.yml</code> keeps GitHub's schedule as a backup; <code>monday.yml</code> has none, so a late duplicate run can't add paper trades. Setup and request details are in <code>README.md</code> ("Outside trigger").</p>
+<p>GitHub's own scheduler skipped most hourly runs on the first day (it ran 1 of the first 9), so a free cron-job.org account starts the hourly, daily and Monday jobs by calling GitHub's API, the same as <code>gh workflow run</code>. Those runs start within about a minute. GitHub's own schedules for those jobs are switched off; only the weekly job still uses one. Setup and request details are in <code>README.md</code> ("Outside trigger").</p>
 
 <h3 id="staging">Staging models (<code>dbt/models/staging</code>, views)</h3>
 <table>
@@ -507,7 +507,7 @@
   <tr><th>Item</th><th>Cost / what to watch</th></tr>
   <tr><td>Snowflake</td><td>Trial ($400 of credit) until about January 16, 2027, then pay-as-you-go: roughly $1–3 a month (one short daily run on the smallest warehouse; storage about a cent). The <code>RT_MONTHLY</code> cap emails at 4 credits and stops the warehouse at 5 (≈$10). A 2016 pricing document listed a $25 monthly minimum; the current pricing guide doesn't, so check the billing page when the trial ends.</td></tr>
   <tr><td>GitHub Actions</td><td>Private repos get 2,000 free minutes a month; the jobs use roughly 700–1,400. If they ever go over, a small per-minute charge applies.</td></tr>
-  <tr><td>Scheduling</td><td>cron-job.org (free) starts the hourly and Monday jobs. It uses a fine-grained GitHub token (Actions read and write, this repo only) kept only in cron-job.org; when the token expires, cron-job.org emails about the failed calls: make a new token and paste it into both jobs. The calls use GitHub's API version 2022-11-28, which GitHub plans to retire on March 10, 2028.</td></tr>
+  <tr><td>Scheduling</td><td>cron-job.org (free) starts the hourly, daily and Monday jobs. It uses a fine-grained GitHub token (Actions read and write, this repo only) kept only in cron-job.org; when the token expires, cron-job.org emails about the failed calls: make a new token and paste it into every job. The calls use GitHub's API version 2022-11-28, which GitHub plans to retire on March 10, 2028.</td></tr>
   <tr><td>Failures</td><td>GitHub emails you on any failed run, but not when it skips a scheduled one. A dbt warning flags missing hourly snapshots. The Actions tab shows the log for each step.</td></tr>
   <tr><td>Site changes</td><td>The scripts read RT's embedded score data (<code>media-scorecard-json</code>) and Metacritic's page data (<code>__NUXT_DATA__</code>). If either site changes layout, snapshots come back empty, the warning fires, and the reader in <code>rt_snapshot.py</code> / <code>mc_pull.py</code> needs updating.</td></tr>
   <tr><td>Blocking</td><td>RT or Metacritic could start refusing GitHub's servers. The job would turn red; the fallback is running <code>rt_snapshot.py</code> on the Mac again.</td></tr>

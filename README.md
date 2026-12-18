@@ -411,12 +411,12 @@ Scripts aren't allowed to use Metacritic's search, so the page address is guesse
 ## Step 12: Snowflake + scheduled jobs (runs without your Mac)
 
 ### How it works
-- **GitHub Actions runs the scripts.** The workflows live in `.github/workflows/`; times are UTC. GitHub's own schedule skips many runs, so cron-job.org starts the hourly and Monday jobs (see "Outside trigger" below).
+- **GitHub Actions runs the scripts.** The workflows live in `.github/workflows/`; times are UTC. GitHub's own schedule skips many runs, so cron-job.org starts the hourly, daily and Monday jobs (see "Outside trigger" below).
 
 | Job | When | What |
 |---|---|---|
-| Hourly snapshot | :07 every hour (started by cron-job.org; GitHub's schedule as backup) | RT, Metacritic and order books for films in release week (others every 6h); uploads the new rows to the Snowflake stage |
-| Daily load and dbt | 11:13 UTC (about 5 AM CT) | Kalshi film list and reference tables; loads everything staged into RAW; `dbt build` |
+| Hourly snapshot | :07 every hour (started by cron-job.org) | RT, Metacritic and order books for films in release week (others every 6h); uploads the new rows to the Snowflake stage |
+| Daily load and dbt | 5:13 AM CT (started by cron-job.org) | Kalshi film list and reference tables; loads everything staged into RAW; `dbt build` |
 | Weekly rebuild | Tuesday 11:41 UTC | price history and trades for films that just settled; RT/TMDB/Metacritic details for new films; load; dbt |
 | Monday watchlist | Monday 10 AM ET (9 AM CT), started by cron-job.org only | snapshot, watchlist, paper trades, email |
 
@@ -473,11 +473,12 @@ GitHub's API, the same as `gh workflow run`. Those runs start within about a min
 | cron-job.org job | Schedule (Central time) | URL ends in |
 |---|---|---|
 | RT hourly snapshot | `7 * * * *` | `/actions/workflows/hourly.yml/dispatches` |
+| RT daily load and dbt | `13 5 * * *` | `/actions/workflows/daily.yml/dispatches` |
 | RT Monday watchlist | `3 9 * * 1` (10:03 AM ET) | `/actions/workflows/monday.yml/dispatches` |
 
 - **Request:** `https://api.github.com/repos/pbakkark/rt-kalshi-model` plus the ending above; method POST; body `{"ref":"main"}`; headers `Authorization: Bearer <token>` and `Accept: application/vnd.github+json`. A 204 response means GitHub accepted it.
-- **Token:** a fine-grained GitHub token with Actions read and write on this repo only, kept only in cron-job.org. When it expires, GitHub refuses the calls and cron-job.org emails about the failed request: make a new token and paste it into both jobs.
-- **Backups:** `hourly.yml` keeps GitHub's `:07` schedule as a backup (an extra reading some hours does no harm). `monday.yml` has no GitHub schedule, so a late duplicate run can't add paper trades; if no Monday run has started by about 10:05 ET, run `gh workflow run monday.yml`.
+- **Token:** a fine-grained GitHub token with Actions read and write on this repo only, kept only in cron-job.org. When it expires, GitHub refuses the calls and cron-job.org emails about the failed request: make a new token and paste it into every job.
+- **No backup schedule:** only the weekly job still runs on GitHub's own schedule. If cron-job.org stops (for example when the token expires), nothing runs until it's fixed; start runs by hand with `gh workflow run hourly.yml` (or `daily.yml`). For Monday: if no Monday run has started by about 10:05 ET, run `gh workflow run monday.yml`.
 - **Never use cron-job.org's test run on the Monday job:** it runs the real watchlist and records paper trades.
 - **API version:** the calls use GitHub's API version 2022-11-28, which GitHub plans to retire on March 10, 2028. Check the jobs before then.
 

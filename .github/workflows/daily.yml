@@ -4,9 +4,9 @@ name: Daily load and dbt
 # reference tables, start the warehouse, load everything new into RAW, run
 # dbt (models + tests). The warehouse shuts off by itself 60 seconds later.
 # A failed load or test fails the run, and GitHub emails you.
+# cron-job.org starts it at 5:13 AM CT through GitHub's API. GitHub's own schedule
+# ran late or not at all, so it's off. Start a run by hand: gh workflow run daily.yml
 on:
-  schedule:
-    - cron: "13 11 * * *"
   workflow_dispatch:
 
 concurrency:
