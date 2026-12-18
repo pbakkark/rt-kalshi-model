@@ -384,7 +384,7 @@ Scripts aren't allowed to use Metacritic's search, so the page address is guesse
 ## Step 12: Snowflake + scheduled jobs (runs without your Mac)
 
 ### How it works
-- **GitHub Actions runs the scripts on a schedule.** The schedules live in `.github/workflows/`; times are UTC.
+- **GitHub Actions runs the scripts.** The workflows live in `.github/workflows/`; times are UTC. GitHub's own schedule skips many runs, so cron-job.org starts the hourly and Monday jobs (see "Outside trigger" below).
 
 | Job | When | What |
 |---|---|---|
@@ -434,6 +434,23 @@ under a minute; `--no-load` skips this), then reads `RAW.RT_SNAPSHOTS`
 directly, so it's current to the last hourly run rather than the 5 AM load.
 `--as-of 2026-12-21T15:00Z` ends the window at another time; `--local` reads
 `data/rt/snapshots.csv` instead of Snowflake.
+
+### Outside trigger (cron-job.org)
+
+GitHub's own scheduler skipped most hourly runs on the first day (it ran 1 of
+the first 9), so a free cron-job.org account starts the jobs instead by calling
+GitHub's API, the same as `gh workflow run`. Those runs start within about a minute.
+
+| cron-job.org job | Schedule (Central time) | URL ends in |
+|---|---|---|
+| RT hourly snapshot | `7 * * * *` | `/actions/workflows/hourly.yml/dispatches` |
+| RT Monday watchlist | `3 9 * * 1` (10:03 AM ET) | `/actions/workflows/monday.yml/dispatches` |
+
+- **Request:** `https://api.github.com/repos/pbakkark/rt-kalshi-model` plus the ending above; method POST; body `{"ref":"main"}`; headers `Authorization: Bearer <token>` and `Accept: application/vnd.github+json`. A 204 response means GitHub accepted it.
+- **Token:** a fine-grained GitHub token with Actions read and write on this repo only, kept only in cron-job.org. When it expires, GitHub refuses the calls and cron-job.org emails about the failed request: make a new token and paste it into both jobs.
+- **Backups:** `hourly.yml` keeps GitHub's `:07` schedule as a backup (an extra reading some hours does no harm). `monday.yml` has no GitHub schedule, so a late duplicate run can't add paper trades; if no Monday run has started by about 10:05 ET, run `gh workflow run monday.yml`.
+- **Never use cron-job.org's test run on the Monday job:** it runs the real watchlist and records paper trades.
+- **API version:** the calls use GitHub's API version 2022-11-28, which GitHub plans to retire on March 10, 2028. Check the jobs before then.
 
 ### One-time setup
 1. **Snowflake.** Paste `setup/snowflake_setup.sql` into a worksheet, fill in your public key and username, and click Run All. The last result is your account ID.
