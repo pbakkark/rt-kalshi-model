@@ -119,7 +119,9 @@ def connect():
         role=os.environ.get("SNOWFLAKE_ROLE", "RT_ROLE"),
         warehouse=os.environ.get("SNOWFLAKE_WAREHOUSE", "RT_WH"),
         database=os.environ.get("SNOWFLAKE_DATABASE", "RT_KALSHI"),
-        client_session_keep_alive=False, application="rt-kalshi-model")
+        client_session_keep_alive=False, application="rt-kalshi-model",
+        # No async queries here, so just log out on close (silences connector 5.x FutureWarning)
+        enable_server_session_keep_alive_auto_detection=False)
 
 
 def run(cur, sql, params=None):
