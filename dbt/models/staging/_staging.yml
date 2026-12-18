@@ -43,3 +43,16 @@ models:
     columns:
       - name: event_ticker
         data_tests: [unique, not_null]
+  - name: stg_sizing__films
+    columns:
+      - name: sizing_film_id
+        data_tests: [unique, not_null]
+  - name: stg_sizing__bets
+    columns:
+      - name: sizing_bet_id
+        data_tests: [unique, not_null]
+      - name: side
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['YES', 'NO']

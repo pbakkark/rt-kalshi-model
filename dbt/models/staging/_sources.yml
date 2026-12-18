@@ -31,3 +31,5 @@ sources:
       - name: wayback_rt_history
       - name: embargoes
       - name: paper_trades
+      - name: sizing_films
+      - name: sizing_bets

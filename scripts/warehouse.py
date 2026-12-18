@@ -69,6 +69,8 @@ TABLES = {
     "EMBARGOES": ["embargo/embargoes.csv"],
     "WATCHLIST": ["watchlist/20*.csv"],
     "PAPER_TRADES": ["watchlist/paper_trades.csv"],
+    "SIZING_FILMS": ["watchlist/sizing_films.csv"],
+    "SIZING_BETS": ["watchlist/sizing_bets.csv"],
 }
 
 
@@ -78,6 +80,11 @@ EMPTY_TABLE_HEADERS = {
                      "p_no_market,p_no_if_history,edge_if_history,expected_at_check,settles_et,"
                      "book_utc,book_yes_bid,book_bid_size,book_bid_depth_5c,"
                      "side,result,pnl").split(","),
+    "SIZING_FILMS": ("run_utc,event_ticker,movie,close_time,hours_left,market_mean,weak,shift,shift_sd,"
+                     "n_history,model_mean,budget,kelly,spend,exp_profit,p_loss,worst_case,decision,reason,"
+                     "book_utc").split(","),
+    "SIZING_BETS": ("run_utc,event_ticker,movie,ticker,strike,side,contracts,avg_price,limit_price,cost,"
+                    "p_win_model,p_win_market,exp_profit,book_utc").split(","),
     "MC_SNAPSHOTS": ("fetched_utc,event_ticker,movie,mc_url,settle_time,hours_to_settle,metascore,mc_reviews,"
                      "mc_positive,mc_mixed,mc_negative,mc_normalized_score,http_status,error").split(","),
 }

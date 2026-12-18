@@ -60,18 +60,26 @@ jobs:
       - name: Watchlist and paper trades
         if: steps.clock.outputs.go == 'yes'
         run: python scripts/watchlist.py --paper | tee watchlist.txt
+      - name: Bet sizing (paper, $1,000 a film)
+        if: steps.clock.outputs.go == 'yes'
+        continue-on-error: true
+        run: |
+          pip install numpy scipy
+          python scripts/sizing.py --log | tee sizing.txt
       - name: Email it
         if: steps.clock.outputs.go == 'yes'
         env:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           ALERT_TO: ${{ secrets.ALERT_TO }}
-        run: python scripts/notify.py --subject "RT watchlist $(TZ=America/Chicago date '+%a %b %-d')" --body-file watchlist.txt
+        run: |
+          { cat watchlist.txt; cat sizing.txt 2>/dev/null || true; } > email.txt
+          python scripts/notify.py --subject "RT watchlist $(TZ=America/Chicago date '+%a %b %-d')" --body-file email.txt
       - name: Upload
         if: always() && steps.clock.outputs.go == 'yes'
         run: >
           python scripts/warehouse.py upload --label monday --tables
-          WATCHLIST PAPER_TRADES RT_SNAPSHOTS MC_SNAPSHOTS KALSHI_ORDERBOOKS
+          WATCHLIST PAPER_TRADES SIZING_FILMS SIZING_BETS RT_SNAPSHOTS MC_SNAPSHOTS KALSHI_ORDERBOOKS
       - name: Save reference files
         if: always() && steps.clock.outputs.go == 'yes'
         run: bash scripts/save_state.sh monday

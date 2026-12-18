@@ -437,6 +437,8 @@ Scripts aren't allowed to use Metacritic's search, so the page address is guesse
 | `MARTS.FCT_ORDERBOOKS` | order-book reading per strike |
 | `MARTS.FCT_TRADES` | Kalshi trade |
 | `MARTS.FCT_PAPER_TRADES` | Monday paper trade, with its result after settlement |
+| `MARTS.FCT_SIZING_FILMS` | film per bet-sizing run: expected vs actual P&L, including no-bets and why |
+| `MARTS.FCT_SIZING_BETS` | bet-sizing purchase, with its result after settlement |
 
 To get a table into a CSV for the analysis scripts:
 
@@ -503,3 +505,55 @@ GitHub's API, the same as `gh workflow run`. Those runs start within about a min
 - **GitHub minutes.** A private repo gets 2,000 free Actions minutes a month. The hourly job uses about 1–2 minutes a run.
 - **Wayback.** When `wayback_rt.py` finishes, run `python3 scripts/warehouse.py upload --tables WAYBACK_RT_HISTORY`. The next daily job loads it.
 
+
+## Step 13: how much to bet on each strike (paper, $1,000 a film)
+
+```
+python3 scripts/sizing.py               every film settling within 10 days (latest saved order books)
+python3 scripts/sizing.py --refresh     fetch the film list and fresh order books first (on the Mac)
+python3 scripts/sizing.py --score       how the logged recommendations turned out
+python3 scripts/sizing.py --backtest    walk-forward test on past films
+```
+
+Needs numpy and scipy (`python3 -m pip install --user numpy scipy`). The Monday job
+runs it right after the watchlist, adds it to the email and logs every
+recommendation (`--log`).
+
+How it decides:
+- **Market view:** each strike's mid price gives the market's full distribution for the final score.
+- **Learned correction:** how far the score lands from the market's expected score a week out, for weak films and the rest separately. Newer films count more (weights halve each year), and every film that settles updates it. December 2026: weak films settle 3.8 ± 1.6 points below the market; others 0.0 ± 0.8.
+- **Used only if it clears one standard error;** otherwise the market's prices stand. In the backtest, smaller corrections were noise and lost money.
+- **Kelly sizing:** every strike, Yes and No, every price level in the order book, after Kalshi's fee. It maximises the expected log of the $1,000 pot, which accounts for all strikes on a film being settled by one score, then bets half of that, never more than the size on offer.
+- **No bet** only when nothing on offer has a positive expected value.
+
+| Option | Default | What it does |
+|---|---|---|
+| `--budget` | 1000 | pot per film |
+| `--kelly` | 0.5 | share of full Kelly |
+| `--half-life` | 365 | days for a film's weight to halve |
+| `--caution` | 1 | standard errors the correction must clear |
+| `--min-price` | 0.02 | cheapest contract it will buy |
+
+Backtest (December 18, 2026; each film learns only from films settled before its
+Monday; one price level per strike, capped at 500 contracts):
+
+| Group | Films | Bet on | Per film | 95% range |
+|---|---|---|---|---|
+| All | 218 | 68 | +$13.88 | +$3.89 to +$23.88 |
+| Weak | 63 | 59 | +$53.51 | +$21.05 to +$85.97 |
+| Not weak | 155 | 9 | −$2.22 | −$3.99 to −$0.45 |
+| Weak, since 2025 | 53 | 52 | +$41.20 | +$12.51 to +$69.89 |
+
+Median spend on a film it bets on: $106; worst film −$212; best +$704; largest
+drop from a running high $223. The gate, the 2¢ minimum price and the choice not to
+widen the distribution for the correction's uncertainty were picked after seeing
+this backtest, so it flatters the model: judge it only on films logged from
+December 21, 2026 (`--score`). It's tracked separately from the one-contract paper
+trades and the decision plan in Step 8.
+
+Logs: `data/watchlist/sizing_films.csv` (one row per film per run, including
+no-bets and why) and `sizing_bets.csv` (one row per purchase). The starting
+learning set is `data/model/sizing_history.csv`; `--rebuild-history` refreshes it
+from `market_analysis.py`. In Snowflake (after the daily load): `MARTS.FCT_SIZING_FILMS` (one row per
+film per run: expected vs actual P&L) and `MARTS.FCT_SIZING_BETS` (one row per
+purchase), with won/lost and P&L once films settle.

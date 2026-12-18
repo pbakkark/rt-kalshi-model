@@ -166,6 +166,7 @@
   <a href="#plan">3. Testing it over time</a>
   <a class="sub" href="#rule">Test plan: rules A and B</a>
   <a class="sub" href="#decide">Decision plan</a>
+  <a class="sub" href="#sizing">Bet sizing</a>
   <a class="sub" href="#incremental">New data, new tests</a>
   <a href="#dbt">4. Data setup (dbt)</a>
   <a class="sub" href="#lineage">Data flow</a>
@@ -371,6 +372,24 @@
 </ul>
 <p class="small muted">The resampling assumes future weak films look like 2025–26 ones. If Kalshi's markets change (more films, tighter spreads), the timeline changes with them.</p>
 
+<h3 id="sizing">Bet sizing: how much on each strike</h3>
+<p><code>scripts/sizing.py</code> answers "with $1,000 for a film, how much on which strike?" It runs in the Monday job after the watchlist, goes into the email, and logs every recommendation. Paper only.</p>
+<ul>
+  <li><b>Market view:</b> each strike's mid price gives the market's full distribution for the final score.</li>
+  <li><b>Learned correction:</b> how far the score lands from the market's expected score a week out, for weak films and the rest separately. Newer films count more (weights halve each year), and every film that settles updates it. December 2026: weak films settle 3.8 ± 1.6 points below the market; others 0.0 ± 0.8.</li>
+  <li><b>Used only if it clears one standard error;</b> otherwise the market's prices stand. In the backtest, smaller corrections were noise and lost money.</li>
+  <li><b>Kelly sizing:</b> every strike, Yes and No, every price level in the order book, after Kalshi's fee. It maximises the expected log of the $1,000 pot, which accounts for all strikes on a film being settled by one score, then bets half of that, never more than the size on offer.</li>
+  <li><b>No bet</b> only when nothing on offer has a positive expected value.</li>
+</ul>
+<table>
+  <tr><th>Backtest (Dec 18, 2026)</th><th class="num">Films</th><th class="num">Bet on</th><th class="num">Per film</th><th class="num">95% range</th></tr>
+  <tr><td>All</td><td class="num">218</td><td class="num">68</td><td class="num">+$13.88</td><td class="num">+$3.89 to +$23.88</td></tr>
+  <tr><td>Weak</td><td class="num">63</td><td class="num">59</td><td class="num">+$53.51</td><td class="num">+$21.05 to +$85.97</td></tr>
+  <tr><td>Not weak</td><td class="num">155</td><td class="num">9</td><td class="num">−$2.22</td><td class="num">−$3.99 to −$0.45</td></tr>
+  <tr><td>Weak, since 2025</td><td class="num">53</td><td class="num">52</td><td class="num">+$41.20</td><td class="num">+$12.51 to +$69.89</td></tr>
+</table>
+<p class="small muted">Each film learns only from films settled before its Monday; one price level per strike, capped at 500 contracts. Median spend on a film it bets on $106; worst film −$212; best +$704; largest drop from a running high $223. The gate, the 2¢ minimum price and the choice not to widen the distribution were picked after seeing this backtest, so it flatters the model: judge it only on films logged from December 21, 2026 (<code>sizing.py --score</code>). It's tracked separately from the one-contract paper trades and the decision plan above. Results land in <code>MARTS.FCT_SIZING_FILMS</code> and <code>FCT_SIZING_BETS</code>.</p>
+
 <h3 id="incremental">Using new data to look for other edges</h3>
 <p>Each release weekend adds 3–5 settled films with data we never had historically: <b>hourly RT, Metacritic and order books captured at the time</b>, with no look-ahead. That opens tests that can only be done going forward:</p>
 <div class="grid2">
@@ -431,6 +450,7 @@
   <tr><td><code>stg_tmdb__films</code></td><td>TMDB_FILMS</td><td>film</td><td>Budget, runtime, franchise, first release, director/cast track record</td></tr>
   <tr><td><code>stg_embargoes</code></td><td>EMBARGOES</td><td>film</td><td>Review embargo time and status from the hand-kept log</td></tr>
   <tr><td><code>stg_paper_trades</code></td><td>PAPER_TRADES</td><td>strike × Monday</td><td>The watchlist's paper trades and the prices at the time</td></tr>
+  <tr><td><code>stg_sizing__films</code> / <code>stg_sizing__bets</code></td><td>SIZING_FILMS / SIZING_BETS</td><td>film per run / purchase</td><td>The bet-sizing log, typed, one copy of each row</td></tr>
 </table>
 <p class="small muted">Shared macros (<code>dbt/macros/helpers.sql</code>): <code>to_ts</code> reads the timestamp formats the scripts write; <code>epoch_ts</code> handles Kalshi's epoch seconds; <code>latest</code> keeps the most recently loaded copy of each row; <code>generate_schema_name</code> keeps schemas named exactly STAGING and MARTS.</p>
 
@@ -444,6 +464,8 @@
   <tr><td><code>FCT_ORDERBOOKS</code></td><td>orderbooks + events</td><td>strike × snapshot</td><td>Depth and spreads, lined up with RT readings</td></tr>
   <tr><td><code>FCT_TRADES</code></td><td>trades + markets + events</td><td>trade</td><td>Order-flow work with film and time to settlement</td></tr>
   <tr><td><code>FCT_PAPER_TRADES</code></td><td>paper_trades + events</td><td>paper trade</td><td>Won/lost and P&amp;L after fees once each film settles. This is the scoreboard for rules A and B (<code>rule_version</code>).</td></tr>
+  <tr><td><code>FCT_SIZING_FILMS</code></td><td>sizing_films + sizing bets + events</td><td>film per sizing run</td><td>What the bet-sizing model expected (spend, expected profit, chance of losing) next to the actual P&amp;L, including films it skipped and why</td></tr>
+  <tr><td><code>FCT_SIZING_BETS</code></td><td>sizing_bets + events</td><td>sizing purchase</td><td>Each recommended purchase with won/lost and P&amp;L after settlement</td></tr>
 </table>
 
 <h3 id="tests-dbt">Tests</h3>
@@ -517,6 +539,9 @@ gh run list --workflow hourly.yml --limit 5    # cron-job.org's runs show as wor
 
 # What moved in the last 24 / 6 / 3 / 1 hours (loads the stage first)
 .venv/bin/python scripts/rt_changes.py        ;  .venv/bin/python scripts/rt_changes.py --film dune
+
+# How much to bet on each strike ($1,000 a film, paper)
+python3 scripts/sizing.py --refresh            ;  python3 scripts/sizing.py --score
 
 # dbt locally (from the project folder)
 .venv/bin/pip install -r requirements-dbt.txt

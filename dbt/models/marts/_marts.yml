@@ -53,3 +53,20 @@ models:
                 values: ['A', 'B']
       - name: paper_trade_id
         data_tests: [unique, not_null]
+  - name: fct_sizing_bets
+    description: Each bet-sizing purchase ($1,000 pot per film, scripts/sizing.py) and its result after settlement.
+    columns:
+      - name: sizing_bet_id
+        data_tests: [unique, not_null]
+  - name: fct_sizing_films
+    description: >
+      Bet sizing, one row per film per run: expected spend, profit and chance of
+      losing next to the actual P&L (0 for no-bet films once settled). Count by film.
+    columns:
+      - name: sizing_film_id
+        data_tests: [unique, not_null]
+      - name: decision
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['bet', 'no bet']
