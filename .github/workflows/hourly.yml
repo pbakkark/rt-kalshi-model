@@ -3,6 +3,8 @@ name: Hourly snapshot
 # Every hour: Rotten Tomatoes, Metacritic and Kalshi order books for films in
 # release week (films further out every 6 hours), uploaded to the Snowflake
 # stage. Uploading doesn't start the warehouse; the daily job loads it.
+# cron-job.org starts it at :07 through GitHub's API (GitHub's own schedule
+# skips many hours); the schedule below stays as a backup.
 on:
   schedule:
     - cron: "7 * * * *"

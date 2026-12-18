@@ -388,10 +388,10 @@ Scripts aren't allowed to use Metacritic's search, so the page address is guesse
 
 | Job | When | What |
 |---|---|---|
-| Hourly snapshot | :07 every hour | RT, Metacritic and order books for films in release week (others every 6h); uploads the new rows to the Snowflake stage |
+| Hourly snapshot | :07 every hour (started by cron-job.org; GitHub's schedule as backup) | RT, Metacritic and order books for films in release week (others every 6h); uploads the new rows to the Snowflake stage |
 | Daily load and dbt | 11:13 UTC (about 5 AM CT) | Kalshi film list and reference tables; loads everything staged into RAW; `dbt build` |
 | Weekly rebuild | Tuesday 11:41 UTC | price history and trades for films that just settled; RT/TMDB/Metacritic details for new films; load; dbt |
-| Monday watchlist | Monday 10 AM ET (9 AM CT) | snapshot, watchlist, paper trades, email |
+| Monday watchlist | Monday 10 AM ET (9 AM CT), started by cron-job.org only | snapshot, watchlist, paper trades, email |
 
 - **Snowflake holds the data.**
   - Uploads go to the stage `@RT_KALSHI.RAW.LANDING`. Uploading doesn't start the warehouse, so it's free.
@@ -418,6 +418,22 @@ python3 scripts/warehouse.py export --tables MARTS.FCT_RT_READINGS
 ```
 
 The file lands in `data_export/`. To see what's staged and loaded: `python3 scripts/warehouse.py status`.
+
+### What moved in the last 24 / 6 / 3 / 1 hours
+
+```
+.venv/bin/python scripts/rt_changes.py                 every open film with reviews: last 24h, 6h, 3h and 1h
+.venv/bin/python scripts/rt_changes.py --film dune     one film, reading by reading
+.venv/bin/python scripts/rt_changes.py --hours 12 2    other windows (one section each)
+```
+
+One section per window. For each film: the score then and now (exact % in brackets), reviews added
+(fresh / rotten), the fresh share of just the new reviews, and Top Critics.
+It first loads whatever the hourly job has staged (wakes the warehouse for
+under a minute; `--no-load` skips this), then reads `RAW.RT_SNAPSHOTS`
+directly, so it's current to the last hourly run rather than the 5 AM load.
+`--as-of 2026-12-21T15:00Z` ends the window at another time; `--local` reads
+`data/rt/snapshots.csv` instead of Snowflake.
 
 ### One-time setup
 1. **Snowflake.** Paste `setup/snowflake_setup.sql` into a worksheet, fill in your public key and username, and click Run All. The last result is your account ID.
