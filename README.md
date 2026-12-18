@@ -257,6 +257,35 @@ best. The statement below that on-time weak films "went the other way" came
 from an hour-by-hour price check, not from settled scores; the per-film
 results above are the better guide.
 
+**Does "weak" depend on how the tails are filled in? (December 18, 2026)**
+```
+python3 scripts/tail_robustness.py   # -> data/model/tail_robustness.txt
+```
+The expected score needs a guess about scores below the lowest strike and above
+the highest. The current method spreads that down to 0 and up to 100, which pulls
+expected scores down a little. Rechecked with tails within 10 or 3 points, a
+fitted normal curve, and the median instead of the mean:
+
+| Method | Weak films | Dropped out | Rule B per film | Since 2025 | Average gap |
+|---|---|---|---|---|---|
+| Current (tails to 0 and 100) | 63 | – | +$0.59 | +$0.47 | -5.4 |
+| Tails within 10 points | 57 | 6 | +$0.59 | +$0.43 | -8.7 |
+| Tails within 3 points | 56 | 7 | +$0.61 | +$0.46 | -9.6 |
+| Fitted normal curve | 61 | 2 | +$0.60 | +$0.48 | -6.4 |
+| Median, not mean | 58 | 5 | +$0.63 | +$0.50 | -5.9 |
+
+No film joins the weak group under any method; the 8 that drop out under at
+least one all sat at 52-59 under the current method. Rule B's trade result
+barely moves, while the points gap moves a lot, so judge the lead by strike
+prices, not points. Strike by strike (10-90c, a week out), weak films' Yes
+contracts averaged 45c and paid out 29% of the time: overpriced by 16c (95%
+range 9-24c, resampling whole films, since strikes on one film win or lose
+together). Other films: 2c (range -4 to +8c). By price band, weak films' Yes
+paid 7% at about 20c, 27% at 40c, 35% at 60c and 61% at 80c. Picking films
+because their prices are low would, if anything, pick ones priced too low, so
+the selection works against this finding rather than for it. The live rules keep
+the current method (locked).
+
 Timing, from the 44 weak + late-review films (average gap between the
 market's expected score and the settled score, ET, release week): Monday 10 AM
 -6.2, Tuesday 10 AM -5.4, Wednesday 10 AM -2.1, Thursday 10 AM 0.0. Hour by hour (judging "weak" at each hour), the gap is about -6 from
