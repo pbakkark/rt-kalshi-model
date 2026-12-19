@@ -1,20 +1,20 @@
 event_ticker,movie,mc_url,mc_title,mc_release_date,mc_imdb_id,metascore,mc_reviews,mc_positive,mc_mixed,mc_negative,mc_normalized_score,mc_sentiment,fetched_utc
 KXLASTSUMMER,I Know What You Did Last Summer,https://www.metacritic.com/movie/i-know-what-you-did-last-summer-2025/critic-reviews/,I Know What You Did Last Summer,2025-07-18,tt4045450,42,33,9,15,9,42.4017,Mixed or average,2026-12-17T15:55:51+00:00
 KXMISSIONIMPOSSIBLE,Mission: Impossible – The Final Reckoning,https://www.metacritic.com/movie/mission-impossible-the-final-reckoning/critic-reviews/,Mission: Impossible – The Final Reckoning,2025-05-23,tt9603208,67,57,39,16,2,66.787,Generally favorable,2026-12-17T15:55:51+00:00
-KXRT-ANG,The Angry Birds Movie 3,https://www.metacritic.com/movie/the-angry-birds-movie-3/critic-reviews/,The Angry Birds Movie 3,2026-12-23,tt32557122,,,,,,,,2026-12-19T00:07:54+00:00
+KXRT-ANG,The Angry Birds Movie 3,https://www.metacritic.com/movie/the-angry-birds-movie-3/critic-reviews/,The Angry Birds Movie 3,2026-12-23,tt32557122,,,,,,,,2026-12-19T06:07:51+00:00
 KXRT-ANI,Animal Farm,https://www.metacritic.com/movie/animal-farm/critic-reviews/,Animal Farm,2026-05-01,tt2467700,27,18,2,4,12,26.899,Generally unfavorable,2026-12-17T15:55:51+00:00
-KXRT-ART,Artificial,https://www.metacritic.com/movie/artificial/critic-reviews/,Artificial,2026-12-25,tt37171180,73,22,18,4,0,73.481,Generally favorable,2026-12-19T00:07:45+00:00
-KXRT-AVE,Avengers: Doomsday,https://www.metacritic.com/movie/avengers-doomsday/critic-reviews/,Avengers: Doomsday,2026-12-18,tt21357150,38,57,10,26,21,37.955,Generally unfavorable,2026-12-19T05:07:27+00:00
+KXRT-ART,Artificial,https://www.metacritic.com/movie/artificial/critic-reviews/,Artificial,2026-12-25,tt37171180,73,22,18,4,0,73.481,Generally favorable,2026-12-19T06:07:41+00:00
+KXRT-AVE,Avengers: Doomsday,https://www.metacritic.com/movie/avengers-doomsday/critic-reviews/,Avengers: Doomsday,2026-12-18,tt21357150,38,57,10,26,21,37.955,Generally unfavorable,2026-12-19T06:07:24+00:00
 KXRT-BAC,Backrooms,https://www.metacritic.com/movie/backrooms/critic-reviews/,Backrooms,2026-05-29,tt26657236,76,47,38,9,0,75.8651,Generally favorable,2026-12-17T15:55:51+00:00
-KXRT-BEE,The Beekeeper 2,https://www.metacritic.com/movie/the-beekeeper-2/critic-reviews/,The Beekeeper 2,2027-01-15,tt35935357,,,,,,,,2026-12-19T00:08:09+00:00
+KXRT-BEE,The Beekeeper 2,https://www.metacritic.com/movie/the-beekeeper-2/critic-reviews/,The Beekeeper 2,2027-01-15,tt35935357,,,,,,,,2026-12-19T06:08:06+00:00
 KXRT-BRI,The Bride!,https://www.metacritic.com/movie/the-bride-2026/critic-reviews/,The Bride!,2026-03-06,tt30851137,55,55,24,24,7,54.5125,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-BRIN,The Brink of War,https://www.metacritic.com/movie/the-brink-of-war/critic-reviews/,The Brink of War,2026-08-14,tt33070884,51,11,5,6,0,51.4439,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-BUD,Buddy,https://www.metacritic.com/movie/buddy-2026/critic-reviews/,Buddy,2026-08-28,tt37281055,68,24,18,6,0,68.165,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-BYA,By Any Means,https://www.metacritic.com/movie/by-any-means/critic-reviews/,By Any Means,2026-09-04,tt34379051,50,20,7,10,3,50.0992,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-CAT,The Cat in the Hat,https://www.metacritic.com/movie/the-cat-in-the-hat-2026/critic-reviews/,The Cat in the Hat,2026-11-06,tt2321555,45,17,4,10,3,45.426,Mixed or average,2026-12-17T15:55:51+00:00
-KXRT-CHI,Children of Blood and Bone,https://www.metacritic.com/movie/children-of-blood-and-bone/critic-reviews/,Children of Blood and Bone,2027-01-15,tt6779038,,,,,,,,2026-12-19T00:08:04+00:00
+KXRT-CHI,Children of Blood and Bone,https://www.metacritic.com/movie/children-of-blood-and-bone/critic-reviews/,Children of Blood and Bone,2027-01-15,tt6779038,,,,,,,,2026-12-19T06:08:01+00:00
 KXRT-CLA,Clayface,https://www.metacritic.com/movie/clayface/critic-reviews/,Clayface,2026-10-23,tt34890576,58,46,24,19,3,58.4426,Mixed or average,2026-12-17T15:55:51+00:00
-KXRT-COM,The Comeback King,https://www.metacritic.com/movie/the-comeback-king/critic-reviews/,The Comeback King,2027-02-05,tt36593129,,,,,,,,2026-12-19T00:08:46+00:00
+KXRT-COM,The Comeback King,https://www.metacritic.com/movie/the-comeback-king/critic-reviews/,The Comeback King,2027-02-05,tt36593129,,,,,,,,2026-12-19T06:08:40+00:00
 KXRT-COY,Coyote vs. Acme,https://www.metacritic.com/movie/coyote-vs-acme/critic-reviews/,Coyote vs. Acme,2026-08-28,tt1756855,77,46,41,4,1,77.4378,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-CRI,Crime 101,https://www.metacritic.com/movie/crime-101/critic-reviews/,Crime 101,2026-02-13,tt32430579,68,37,22,15,0,67.7987,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-DEA,The Death of Robin Hood,https://www.metacritic.com/movie/the-death-of-robin-hood/critic-reviews/,The Death of Robin Hood,2026-06-19,tt32273171,61,38,20,16,2,60.6621,Generally favorable,2026-12-17T15:55:51+00:00
@@ -23,7 +23,7 @@ KXRT-DIG,Digger,https://www.metacritic.com/movie/digger-2026/critic-reviews/,Dig
 KXRT-DIS,Disclosure Day,https://www.metacritic.com/movie/disclosure-day/critic-reviews/,Disclosure Day,2026-06-12,tt15047880,74,63,50,13,0,74.34,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-DOG,The Dog Stars,https://www.metacritic.com/movie/the-dog-stars/critic-reviews/,The Dog Stars,2026-08-28,tt21285562,49,46,12,29,5,49.1894,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-DRA,The Drama,https://www.metacritic.com/movie/the-drama/critic-reviews/,The Drama,2026-04-03,tt33071426,59,52,30,16,6,58.8269,Mixed or average,2026-12-17T15:55:51+00:00
-KXRT-DUNE,Dune: Part Three,https://www.metacritic.com/movie/dune-part-three/critic-reviews/,Dune: Part Three,2026-12-18,tt31378509,67,60,38,19,3,66.7287,Generally favorable,2026-12-19T05:07:29+00:00
+KXRT-DUNE,Dune: Part Three,https://www.metacritic.com/movie/dune-part-three/critic-reviews/,Dune: Part Three,2026-12-18,tt31378509,67,60,38,19,3,66.7287,Generally favorable,2026-12-19T06:07:27+00:00
 KXRT-EBE,Ebenezer,https://www.metacritic.com/movie/ebenezer/critic-reviews/,Ebenezer,2026-11-13,tt38773219,46,38,8,22,8,45.9276,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-END,The End of Oak Street,https://www.metacritic.com/movie/the-end-of-oak-street/critic-reviews/,The End of Oak Street,2026-08-14,tt27165187,69,52,35,16,1,68.8399,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-EVI,Evil Dead Burn,https://www.metacritic.com/movie/evil-dead-burn/critic-reviews/,Evil Dead Burn,2026-07-10,tt31170389,54,36,15,17,4,54.1526,Mixed or average,2026-12-17T15:55:51+00:00
@@ -40,17 +40,17 @@ KXRT-HOW,How to Make a Killing,https://www.metacritic.com/movie/how-to-make-a-ki
 KXRT-HOWT,How to Rob a Bank,https://www.metacritic.com/movie/how-to-rob-a-bank-2026/critic-reviews/,How to Rob a Bank,2026-11-13,tt35866986,49,31,8,18,5,49.0982,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-HUN,The Hunger Games: Sunrise on the Reaping,https://www.metacritic.com/movie/the-hunger-games-sunrise-on-the-reaping/critic-reviews/,The Hunger Games: Sunrise on the Reaping,2026-11-20,tt32558705,55,43,21,19,3,54.93,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-ICE,Ice Cream Man,https://www.metacritic.com/movie/ice-cream-man/critic-reviews/,Ice Cream Man,2026-08-07,tt36893729,33,20,2,9,9,32.5657,Generally unfavorable,2026-12-17T15:55:51+00:00
-KXRT-ICEA,Ice Age: Boiling Point,https://www.metacritic.com/movie/ice-age-boiling-point/critic-reviews/,Ice Age: Boiling Point,2027-02-05,tt34512981,,,,,,,,2026-12-19T00:08:51+00:00
+KXRT-ICEA,Ice Age: Boiling Point,https://www.metacritic.com/movie/ice-age-boiling-point/critic-reviews/,Ice Age: Boiling Point,2027-02-05,tt34512981,,,,,,,,2026-12-19T06:08:46+00:00
 KXRT-INS,Insidious: Out of the Further,https://www.metacritic.com/movie/insidious-out-of-the-further/critic-reviews/,Insidious: Out of the Further,2026-08-21,tt32393988,47,26,9,13,4,47.3988,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-INT,In the Grey,https://www.metacritic.com/movie/in-the-grey/critic-reviews/,In the Grey,2026-05-15,tt27681354,53,17,6,11,0,53.1436,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-INV,The Invite,https://www.metacritic.com/movie/the-invite/critic-reviews/,The Invite,2026-06-26,tt14173636,82,47,43,4,0,82.0783,Universal acclaim,2026-12-17T15:55:51+00:00
 KXRT-IPL,I Play Rocky,https://www.metacritic.com/movie/i-play-rocky/critic-reviews/,I Play Rocky,2026-11-06,tt11995650,68,49,38,7,4,68.0867,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-ITE,It Ends,https://www.metacritic.com/movie/it-ends/critic-reviews/,It Ends,2026-08-21,tt35519455,75,26,22,4,0,74.6948,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-JAC,Jackass: Best and Last,https://www.metacritic.com/movie/jackass-best-and-last/critic-reviews/,jackass: best and last,2026-06-26,tt39316472,63,30,17,12,1,63.0266,Generally favorable,2026-12-17T15:55:51+00:00
-KXRT-JUM,Jumanji: Open World,https://www.metacritic.com/movie/jumanji-open-world/critic-reviews/,Jumanji: Open World,2026-12-25,tt26735127,,,,,,,,2026-12-19T00:07:40+00:00
+KXRT-JUM,Jumanji: Open World,https://www.metacritic.com/movie/jumanji-open-world/critic-reviews/,Jumanji: Open World,2026-12-25,tt26735127,,,,,,,,2026-12-19T06:07:35+00:00
 KXRT-KLA,Klara and the Sun,https://www.metacritic.com/movie/klara-and-the-sun/critic-reviews/,Klara and the Sun,2026-10-23,tt14371256,31,28,0,14,14,30.602,Generally unfavorable,2026-12-17T15:55:51+00:00
 KXRT-LEE,Lee Cronin's The Mummy,https://www.metacritic.com/movie/lee-cronins-the-mummy/critic-reviews/,Lee Cronin's The Mummy,2026-04-17,tt32612507,47,36,10,20,6,47.4599,Mixed or average,2026-12-17T15:55:51+00:00
-KXRT-LOR,Lords of War,https://www.metacritic.com/movie/lords-of-war/critic-reviews/,Lords of War,2027-01-22,tt27706987,,,,,,,,2026-12-19T00:08:29+00:00
+KXRT-LOR,Lords of War,https://www.metacritic.com/movie/lords-of-war/critic-reviews/,Lords of War,2027-01-22,tt27706987,,,,,,,,2026-12-19T06:08:24+00:00
 KXRT-MAS,Masters of the Universe,https://www.metacritic.com/movie/masters-of-the-universe-2026/critic-reviews/,Masters of the Universe,2026-06-05,tt0427340,52,44,18,18,8,51.5474,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-MEL,Melania,https://www.metacritic.com/movie/melania/critic-reviews/,Melania,2026-01-30,tt35291758,5,18,0,0,18,4.6091,Overwhelming dislike,2026-12-17T15:55:51+00:00
 KXRT-MER,Mercy,https://www.metacritic.com/movie/mercy-2026/critic-reviews/,Mercy,2026-01-23,tt31050594,34,35,4,16,15,34.0265,Generally unfavorable,2026-12-17T15:55:51+00:00
@@ -60,9 +60,9 @@ KXRT-MOA,Moana,https://www.metacritic.com/movie/moana-2026/critic-reviews/,Moana
 KXRT-MON,The Mongoose,https://www.metacritic.com/movie/the-mongoose/critic-reviews/,The Mongoose,2026-10-30,tt13611778,49,5,1,3,1,49.043,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-MOR,Mortal Kombat II,https://www.metacritic.com/movie/mortal-kombat-ii/critic-reviews/,Mortal Kombat II,2026-05-08,tt17490712,46,35,11,14,10,45.8746,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-MOT,Mother Mary,https://www.metacritic.com/movie/mother-mary/critic-reviews/,Mother Mary,2026-04-17,tt27200708,58,37,21,13,3,57.8994,Mixed or average,2026-12-17T15:55:51+00:00
-KXRT-MRI,Mr. Irrelevant,https://www.metacritic.com/movie/mr-irrelevant/critic-reviews/,Mr. Irrelevant,2026-12-25,tt30093348,,,,,,,,2026-12-19T00:07:35+00:00
+KXRT-MRI,Mr. Irrelevant,https://www.metacritic.com/movie/mr-irrelevant/critic-reviews/,Mr. Irrelevant,2026-12-25,tt30093348,,,,,,,,2026-12-19T06:07:30+00:00
 KXRT-MUT,Mutiny,https://www.metacritic.com/movie/mutiny/critic-reviews/,Mutiny,2026-08-21,tt32338669,52,25,7,14,4,51.9842,Mixed or average,2026-12-17T15:55:51+00:00
-KXRT-NAR,Narnia: The Magician's Nephew,https://www.metacritic.com/movie/narnia-the-magicians-nephew/critic-reviews/,Narnia: The Magician’s Nephew,2027-02-12,tt9077514,,,,,,,,2026-12-19T00:08:54+00:00
+KXRT-NAR,Narnia: The Magician's Nephew,https://www.metacritic.com/movie/narnia-the-magicians-nephew/critic-reviews/,Narnia: The Magician’s Nephew,2027-02-12,tt9077514,,,,,,,,2026-12-19T06:08:51+00:00
 KXRT-NIM,Nimrods,https://www.metacritic.com/movie/nimrods/critic-reviews/,Nimrods,2026-08-14,tt34895535,55,11,3,7,1,55.0639,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-OBS,Obsession,https://www.metacritic.com/movie/obsession-2025/critic-reviews/,Obsession,2026-05-15,tt37287335,77,38,34,3,1,77.2324,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-ODY,The Odyssey,https://www.metacritic.com/movie/the-odyssey-2026/critic-reviews/,The Odyssey,2026-07-17,tt33764258,88,63,58,5,0,88.3041,Universal acclaim,2026-12-17T15:55:51+00:00
@@ -70,7 +70,7 @@ KXRT-ONE,One Night Only,https://www.metacritic.com/movie/one-night-only/critic-r
 KXRT-ONL,The Only Living Pickpocket in New York,https://www.metacritic.com/movie/the-only-living-pickpocket-in-new-york/critic-reviews/,The Only Living Pickpocket in New York,2026-10-23,tt36482679,82,33,31,2,0,81.5512,Universal acclaim,2026-12-17T15:55:51+00:00
 KXRT-ONS,Onslaught,https://www.metacritic.com/movie/onslaught/critic-reviews/,Onslaught,2026-09-04,tt32268691,55,33,17,12,4,55.2967,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-OTH,Other Mommy,https://www.metacritic.com/movie/other-mommy/critic-reviews/,Other Mommy,2026-10-09,tt36586020,39,16,3,9,4,38.7641,Generally unfavorable,2026-12-17T15:55:51+00:00
-KXRT-PEN,Pendulum,https://www.metacritic.com/movie/pendulum/critic-reviews/,Pendulum,2027-01-01,tt34378250,,,,,,,,2026-12-19T00:08:00+00:00
+KXRT-PEN,Pendulum,https://www.metacritic.com/movie/pendulum/critic-reviews/,Pendulum,2027-01-01,tt34378250,,,,,,,,2026-12-19T06:07:57+00:00
 KXRT-PIN,Pinocchio Unstrung,https://www.metacritic.com/movie/pinocchio-unstrung/critic-reviews/,Pinocchio: Unstrung,2026-07-24,tt30887701,50,4,2,2,0,49.8711,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-POW,Power Ballad,https://www.metacritic.com/movie/power-ballad/critic-reviews/,Power Ballad,2026-05-29,tt32267691,67,35,22,13,0,66.6776,Generally favorable,2026-12-17T15:55:51+00:00
 KXRT-PRA,Practical Magic 2,https://www.metacritic.com/movie/practical-magic-2/critic-reviews/,Practical Magic 2,2026-09-11,tt32588798,44,41,7,24,10,43.8808,Mixed or average,2026-12-17T15:55:51+00:00
@@ -101,7 +101,7 @@ KXRT-UPR,The Uprising,https://www.metacritic.com/movie/the-uprising-2026/critic-
 KXRT-VER,Verity,https://www.metacritic.com/movie/verity/critic-reviews/,Verity,2026-10-02,tt32261958,44,35,5,21,9,44.0105,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-VIO,Violent Night 2,https://www.metacritic.com/movie/violent-night-2/critic-reviews/,Violent Night 2,2026-12-04,tt32432428,44,25,6,11,8,43.8916,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-WEI,The Weight,https://www.metacritic.com/movie/the-weight/critic-reviews/,The Weight,2026-09-18,tt10794054,70,28,19,8,1,69.9707,Generally favorable,2026-12-17T15:55:51+00:00
-KXRT-WER,Werwulf,https://www.metacritic.com/movie/werwulf/critic-reviews/,Werwulf,2026-12-25,tt35514120,,,,,,,,2026-12-19T00:07:49+00:00
+KXRT-WER,Werwulf,https://www.metacritic.com/movie/werwulf/critic-reviews/,Werwulf,2026-12-25,tt35514120,,,,,,,,2026-12-19T06:07:46+00:00
 KXRT-WHA,Whalefall,https://www.metacritic.com/movie/whalefall/critic-reviews/,Whalefall,2026-10-16,tt28535715,59,38,20,16,2,59.2913,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-WHI,Whistle,https://www.metacritic.com/movie/whistle/critic-reviews/,Whistle,2026-02-06,tt29550683,55,9,4,4,1,55.1143,Mixed or average,2026-12-17T15:55:51+00:00
 KXRT-WIC,Wicker,https://www.metacritic.com/movie/wicker/critic-reviews/,Wicker,2026-10-23,tt29611136,70,39,28,10,1,69.7126,Generally favorable,2026-12-17T15:55:51+00:00
